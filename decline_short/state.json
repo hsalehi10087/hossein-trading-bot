@@ -1,18 +1,6 @@
 {
  "lots": [
   {
-   "ticker": "SA",
-   "name": "Seabridge Gold, Inc. Common Shares New",
-   "qty": 27,
-   "entry": 17.536667,
-   "trough": 17.275,
-   "date": "2026-11-19",
-   "signal_date": "2026-11-19",
-   "signal_price": 18.06,
-   "order_id": "5c3e5013-b739-4cfd-98cc-eebfd62011d9",
-   "filled": true
-  },
-  {
    "ticker": "SNEX",
    "name": "StoneX Group Inc. - Common Stock",
    "qty": 12,
@@ -34,18 +22,6 @@
    "signal_date": "2026-11-19",
    "signal_price": 33.03,
    "order_id": "26268d4e-5312-4559-b875-20e6f8ac2c4e",
-   "filled": true
-  },
-  {
-   "ticker": "RRGB",
-   "name": "Red Robin Gourmet Burgers, Inc. - Common Stock",
-   "qty": 79,
-   "entry": 5.92,
-   "trough": 5.92,
-   "date": "2026-11-19",
-   "signal_date": "2026-11-19",
-   "signal_price": 6.28,
-   "order_id": "f3bdeebc-fe79-4048-85c6-68221a350258",
    "filled": true
   },
   {
@@ -136,12 +112,36 @@
    "ticker": "AMBA",
    "name": "Ambarella, Inc. - Ordinary Shares",
    "qty": 14,
-   "entry": 35.665,
-   "trough": 35.665,
+   "entry": 34.912857,
+   "trough": 34.912857,
    "date": "2026-11-27",
    "signal_date": "2026-11-25",
    "signal_price": 35.68,
    "order_id": "f931e94e-aa0d-48aa-99bf-562306065e58",
+   "filled": true
+  },
+  {
+   "ticker": "ADIG",
+   "name": "ADI GLOBAL DISTRIBUTION INC.",
+   "qty": 47,
+   "entry": 10.52,
+   "trough": 10.52,
+   "date": "2026-11-30",
+   "signal_date": "2026-11-30",
+   "signal_price": 10.520000457763672,
+   "order_id": "a104f26d-d8e5-40dc-9b66-eed786981a8f",
+   "filled": false
+  },
+  {
+   "ticker": "LILA",
+   "name": "Liberty Latin America Ltd.",
+   "qty": 51,
+   "entry": 9.755,
+   "trough": 9.755,
+   "date": "2026-11-30",
+   "signal_date": "2026-11-30",
+   "signal_price": 9.760000228881836,
+   "order_id": "41683e66-1940-48c7-9d1b-538552c72b0f",
    "filled": false
   }
  ],
@@ -175,6 +175,26 @@
    "date_out": "2026-11-27",
    "reason": "حد ضرر 15٪",
    "qty": 26
+  },
+  {
+   "ticker": "SA",
+   "entry": 17.536667,
+   "exit": 21.56,
+   "ret": -0.2294,
+   "date_in": "2026-11-19",
+   "date_out": "2026-11-30",
+   "reason": "حد ضرر 15٪",
+   "qty": 27
+  },
+  {
+   "ticker": "RRGB",
+   "entry": 5.92,
+   "exit": 6.81,
+   "ret": -0.1503,
+   "date_in": "2026-11-19",
+   "date_out": "2026-11-30",
+   "reason": "حد ضرر 15٪",
+   "qty": 79
   }
  ],
  "processed": [
@@ -192,6 +212,8 @@
   "losers:2026-11-18:PRE",
   "losers:2026-11-18:KRNT",
   "fund_decline:2026-11-24:BCBP",
-  "losers:2026-11-25:AMBA"
+  "losers:2026-11-25:AMBA",
+  "fund_decline:2026-11-30:ADIG",
+  "fund_decline:2026-11-30:LILA"
  ]
 }
