@@ -126,8 +126,10 @@ def main():
         fill = float(o.get('filled_avg_price') or pos['entry'] * (1 - rules['exit']['stop_loss_pct']))
         st['history'].append({'in': pos['date'], 'out': now.date().isoformat(), 'entry': pos['entry'], 'exit': fill,
                               'ret_pct': round((fill / pos['entry'] - 1) * 100, 2), 'why': 'حد ضرر (نزد بروکر)'})
-        tg(f"⟠ <b>اتریوم آخر هفته — فروش با حد ضرر</b>\nورود {pos['entry']:,.2f}$ ← خروج {fill:,.2f}$ "
-           f"({(fill / pos['entry'] - 1) * 100:+.2f}٪)\n<i>حساب آزمایشی Alpaca</i>")
+        tg(f"⟠ <b>اتریوم آخر هفته — فروش با حد ضرر</b>\n"
+           f"<b>پایه:</b> خرید جمعه‌شب، SL 4.5٪ نزد بروکر، TP 7.5٪، خروج دوشنبه\n"
+           f"ورود {pos['entry']:,.2f}$ ← خروج {fill:,.2f}$ ({(fill / pos['entry'] - 1) * 100:+.2f}٪)\n"
+           f"<i>حساب آزمایشی Alpaca</i>")
         pos = st['pos'] = None
     act, why = decide(now, bar_date, close, ema, rsi, pos, price, rules)
     log = {'ts': now.isoformat(timespec='minutes'), 'bar': str(bar_date), 'close': close, 'ema55': round(ema, 2),
@@ -156,10 +158,12 @@ def main():
                              'stop_id': rs.json().get('id') if rs.status_code in (200, 201) else None}
                 if not st['pos']['stop_id']:
                     notes.append(f'stop order failed {rs.status_code} {rs.text[:150]}')
-                tg(f"⟠ <b>اتریوم آخر هفته — خرید</b>\n{qty} اتریوم به قیمت {fill:,.2f}$ (حدود {qty * fill:,.0f}$)\n"
-                   f"شرط ورود: قیمت {close:,.0f} در برابر EMA55 {ema:,.0f} | RSI14 {rsi:.0f}\n"
-                   f"حد ضرر {stop:,.2f}$ (ثبت نزد بروکر) | حد سود {fill * (1 + rules['exit']['take_profit_pct']):,.2f}$ | "
-                   f"خروج حداکثر دوشنبه ۰۳:۳۰ تهران\n<i>حساب آزمایشی Alpaca</i>")
+                tg(f"⟠ <b>اتریوم آخر هفته — خرید</b>\n"
+                   f"<b>پایه‌ی استراتژی:</b> ورود جمعه‌شب وقتی قیمت نزدیک EMA55 (≥98.5٪) و RSI14 بین ۳۸–۷۲؛ خروج با SL 4.5٪ / TP 7.5٪ یا دوشنبه\n"
+                   f"{qty} اتریوم به قیمت {fill:,.2f}$ (حدود {qty * fill:,.0f}$)\n"
+                   f"شرط ورود: قیمت {close:,.0f}$ در برابر EMA55 {ema:,.0f}$ | RSI14 {rsi:.0f}\n"
+                   f"SL {stop:,.2f}$ (نزد بروکر) | TP {fill * (1 + rules['exit']['take_profit_pct']):,.2f}$ | خروج حداکثر دوشنبه\n"
+                   f"<i>حساب آزمایشی Alpaca</i>")
         elif DRY:
             notes.append(f'DRY: would buy {qty}')
     elif act == 'sell' and pos:
@@ -188,8 +192,9 @@ def main():
             tot = 1.0
             for x in h:
                 tot *= 1 + x['ret_pct'] / 100
-            tg(f"⟠ <b>اتریوم آخر هفته — فروش ({why})</b>\nورود {pos['entry']:,.2f}$ ← خروج {fill:,.2f}$ "
-               f"(<b>{ret:+.2f}٪</b>، حدود {ret / 100 * pos['entry'] * pos['qty']:+,.0f}$)\n"
+            tg(f"⟠ <b>اتریوم آخر هفته — فروش ({why})</b>\n"
+               f"<b>پایه:</b> خرید جمعه‌شب، SL 4.5٪ / TP 7.5٪ / خروج دوشنبه\n"
+               f"ورود {pos['entry']:,.2f}$ ← خروج {fill:,.2f}$ (<b>{ret:+.2f}٪</b>، حدود {ret / 100 * pos['entry'] * pos['qty']:+,.0f}$)\n"
                f"کارنامه: {len(h)} آخر هفته، {sum(1 for x in h if x['ret_pct'] > 0)} سودده، بازده جمع {(tot - 1) * 100:+.1f}٪"
                + (' (آزمایشی، بدون سفارش)' if DRY else '') + "\n<i>حساب آزمایشی Alpaca</i>")
     log['notes'] = notes

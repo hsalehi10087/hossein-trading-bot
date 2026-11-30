@@ -112,8 +112,13 @@ def main():
                 act = 'خرید' if side == 'buy' else 'فروش'
                 why = (f"{s['signal']} {rec['gap_pct']:+.1f}٪ نسبت به میانگین {s['sma']} روزه" +
                        (f" (باند ±{s['enter_above'] * 100:.0f}٪)" if s['enter_above'] else ''))
-                msgs.append(f"📐 <b>{s['name_fa']} — {act}</b>\n{act} {qty:g} واحد {s['trade']} به قیمت حدود {px:,.2f}$ "
-                            f"(حدود {qty * px:,.0f}$)\nدلیل: {why}" + (' (آزمایشی، بدون سفارش)' if DRY else ''))
+                basis = (f"زمان‌بندی با میانگین {s['sma']} روزه‌ی {s['signal']} — "
+                         f"ورود وقتی قیمت بالای باند +{s['enter_above']*100:.0f}٪، "
+                         f"خروج زیر باند −{s['exit_below']*100:.0f}٪؛ معامله روی {s['trade']}")
+                msgs.append(f"📐 <b>{s['name_fa']} — {act}</b>\n"
+                            f"<b>پایه‌ی استراتژی:</b> {basis}\n"
+                            f"{act} {qty:g} واحد {s['trade']} به قیمت حدود {px:,.2f}$ (حدود {qty * px:,.0f}$)\n"
+                            f"وضعیت: {why}" + (' (آزمایشی، بدون سفارش)' if DRY else ''))
         rec['action'] = side if side and qty > 0 else None
         log.append(rec)
         ret = s.get('retire')                      # فروش یک‌باره‌ی نماد ربات قبلی همین سرمایه

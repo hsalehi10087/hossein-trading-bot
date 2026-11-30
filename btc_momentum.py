@@ -107,7 +107,8 @@ def main():
         if ok and ok_qty > 0:
             act = 'خرید' if side == 'buy' else 'فروش'
             msg = (f"₿ <b>ربات مومنتوم بیت‌کوین — {act}</b>\n"
-                   f"بازده ۲۸ روز گذشته: {roc * 100:+.1f}٪ ← {'مثبت: در بیت‌کوین می‌ماند' if sig else 'منفی: بیرون از بیت‌کوین'}\n"
+                   f"<b>پایه‌ی استراتژی:</b> مومنتوم {rules['lookback_days']} روزه — اگر قیمت امروز از {rules['lookback_days']} روز قبل بالاتر باشد → نگه‌داشتن BTC؛ وگرنه → خروج به نقد\n"
+                   f"بازده {rules['lookback_days']} روز: {roc * 100:+.1f}٪ ← {'مثبت → خرید' if sig else 'منفی → فروش'}\n"
                    f"{act} {ok_qty} بیت‌کوین به قیمت حدود {price:,.0f}$ (حدود {ok_qty * price:,.0f}$)"
                    + (' (آزمایشی، بدون سفارش)' if DRY else '') + "\n<i>حساب آزمایشی Alpaca</i>")
     os.makedirs(os.path.join(STORE, 'btc'), exist_ok=True)

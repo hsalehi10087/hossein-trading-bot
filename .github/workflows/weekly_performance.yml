@@ -1,0 +1,46 @@
+name: 📊 ارزیابی هفتگی عملکرد ربات‌ها (یکشنبه)
+# هر یکشنبه ساعت ۱۰:۱۵ UTC (۱۳:۴۵ تهران) اجرا می‌شود
+# بعد از بسته‌شدن بازارهای جمعه و قبل از شروع هفته‌ی جدید
+
+on:
+  schedule:
+    - cron: '15 10 * * 0'   # یکشنبه‌ها ۱۰:۱۵ UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'بدون ارسال تلگرام (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests pyyaml pandas numpy
+      - name: Pull datastore (همه‌ی لاگ‌ها و state‌های ربات‌ها)
+        run: scripts/datastore.sh pull
+      - name: Weekly performance evaluation
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          ALPACA_ENDPOINT: ${{ secrets.ALPACA_ENDPOINT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          echo "::add-mask::$TELEGRAM_BOT_TOKEN"
+          python3 weekly_performance.py
+      - if: always()
+        run: scripts/datastore.sh push "📊 weekly eval $(date -u +%F)"
