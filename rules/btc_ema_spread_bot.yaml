@@ -1,0 +1,12 @@
+# ربات «BTC فاصله EMA 11/29» — از شکارچی روش (id: 0d0247425f-btc-ema11-29-spread).
+# منطق: وقتی EMA11 بالاتر از EMA29 است (فاصله‌ی مثبت) → در بیت‌کوین بمان.
+#        وقتی فاصله منفی شد → بیرون برو. بدون اهرم، بدون فروش استقراضی، بدون حد ضرر.
+# فقط با Pull Request تغییر می‌کند (version+1).
+version: 1
+approved: '2026-11-30'
+symbol: BTC/USD
+capital_usd: 3000             # کل سرمایه‌ی این ربات
+ema_fast: 11                  # EMA سریع
+ema_slow: 29                  # EMA کند
+entry_threshold_pct: 0.15     # ورود: فاصله‌ی EMA > ۰٫۱۵٪
+exit_threshold_pct: -0.006    # خروج: فاصله‌ی EMA < −۰٫۰۰۶٪

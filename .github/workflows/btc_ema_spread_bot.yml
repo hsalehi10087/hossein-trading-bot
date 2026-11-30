@@ -1,0 +1,46 @@
+name: ₿ BTC EMA 11/29 spread — trend hold (daily, paper)
+# قاعده: خرید BTC وقتی EMA11 بالای EMA29 است (فاصله > 0.15%)؛ فروش وقتی فاصله < -0.006%
+
+on:
+  schedule:
+    - cron: '50 0 * * *'   # بعد از بسته‌شدن کندل روزانه‌ی BTC (۰۰:۰۰ UTC)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'بدون ثبت سفارش (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests pyyaml pytest pandas numpy yfinance
+      - name: Tests must pass before trading
+        run: python -m pytest -q tests
+      - run: scripts/datastore.sh pull
+      - name: BTC EMA spread trend hold
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          ALPACA_ENDPOINT: ${{ secrets.ALPACA_ENDPOINT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          echo "::add-mask::$TELEGRAM_BOT_TOKEN"
+          python3 btc_ema_spread_bot.py
+      - if: always()
+        run: scripts/datastore.sh push "₿ btc ema spread $(date -u +%F)"

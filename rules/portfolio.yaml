@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 10
-approved: '2026-11-20'
+version: 11
+approved: '2026-11-30'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -45,6 +45,22 @@ sleeves:
     capital_usd: 10000
     symbols: []
     symbols_file: growth/owned.json   # فهرست سهم‌های این ربات (پویا، در datastore)
+    buys_allowed: true
+  fslr_4down:           # FSLR: خرید بعد از ۴ کندل نزولی پشت‌سرهم (قواعد در rules/fslr_4down_bot.yaml)
+    capital_usd: 3000
+    symbols: [FSLR]
+    buys_allowed: true
+  btc_ema_spread:       # BTC: نگه‌داشتن وقتی EMA11 بالاتر از EMA29 است (قواعد در rules/btc_ema_spread_bot.yaml)
+    capital_usd: 3000
+    symbols: [BTCUSD, BTC/USD]
+    buys_allowed: true
+  tech_ema9:            # ۱۵ سهام فناوری: خرید بالای EMA9 روزانه، فروش دو-زیر-EMA9 (قواعد در rules/tech_ema9_bot.yaml)
+    capital_usd: 7500
+    symbols: [NVDA, MU, LRCX, MRVL, INTC, GOOGL, AVGO, KLAC, AMAT, ARM, TSM, STX, QQQ, SMH, SOXX]
+    buys_allowed: true
+  btc_prudential:       # BTC: خرید با چهار فیلتر کیفیتی SMA200+RSI+مومنتوم+حجم (قواعد در rules/btc_prudential_bot.yaml)
+    capital_usd: 3000
+    symbols: [BTCUSD, BTC/USD]
     buys_allowed: true
   decline_short:        # فروش استقراضی (Short) روی سیگنال‌های افت قیمت/سود آمریکا (قواعد در rules/decline_short_bot.yaml)
     capital_usd: 10000
