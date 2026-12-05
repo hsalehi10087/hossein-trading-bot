@@ -15,10 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: نصب وابستگی‌ها
-        run: pip install yfinance pandas numpy requests --quiet
+        run: pip install yfinance pandas numpy requests pyyaml --quiet
 
       - name: گزارش هفتگی بازدهی
         env:
