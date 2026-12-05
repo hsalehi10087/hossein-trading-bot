@@ -1,0 +1,70 @@
+# EUR/USD → FXE Trading Rules
+# سیگنال از EUR/USD، معامله FXE روی Alpaca Paper
+
+signal_symbol: "EURUSD=X"      # منبع سیگنال (یاهو فایننس)
+trade_symbol:  "FXE"           # نماد معاملاتی روی Alpaca
+
+# ── سرمایه ───────────────────────────────────────────────
+sleeve_usd:      5000           # کل سرمایه اختصاصی
+max_position_usd: 5500          # سقف هر معامله
+
+# ── EMA periods ──────────────────────────────────────────
+ema_fast: 20                    # EMA سریع (نقطه بازگشت)
+ema_med:  50                    # EMA میانی (روند متوسط)
+ema_slow: 100                   # EMA کند (ساختار کلی)
+
+# ── RSI ──────────────────────────────────────────────────
+rsi_period: 14
+rsi_ob:     68                  # اشباع خرید
+rsi_os:     36                  # اشباع فروش
+
+# ── ADX ──────────────────────────────────────────────────
+adx_period:    14
+adx_threshold: 20               # آستانه تشخیص روند
+
+# ── ATR ──────────────────────────────────────────────────
+atr_period: 14
+
+# حد ضرر و هدف — استراتژی روندپیروی (Trend Following)
+atr_sl_trend: 1.5
+atr_tp_trend: 3.5
+
+# حد ضرر و هدف — استراتژی برگشت‌میانگین (Mean Reversion)
+atr_sl_mr: 1.2
+atr_tp_mr: 2.0
+
+# ── Bollinger Bands ───────────────────────────────────────
+bb_period: 20
+bb_std:    2.0
+
+# ── Stochastic ────────────────────────────────────────────
+stoch_k: 14
+stoch_d: 3
+
+# ── COT ──────────────────────────────────────────────────
+cot_lookback_weeks: 4           # هفته‌های اخیر برای COT
+
+# ── کنترل استراتژی‌ها ─────────────────────────────────────
+# استراتژی ۱: روندپیروی
+# شرط: trending AND bull_str AND 48 < RSI < 68 AND PDI > NDI
+strategy_trend_enabled: true
+strategy_trend_rsi_min: 48
+strategy_trend_rsi_max: 68
+
+# استراتژی ۲: برگشت‌میانگین (Oversold Bounce)
+# شرط: RSI < 36 AND Stoch < 25 AND زیر BB AND بالای EMA_slow AND NOT bear
+strategy_mr_enabled: true
+strategy_mr_rsi_max:   36
+strategy_mr_stoch_max: 25
+
+# استراتژی ۳: EMA Pullback
+# شرط: bull_weak AND trending AND نزدیک EMA سریع AND RSI < 60 AND PDI > NDI+5
+strategy_pullback_enabled: true
+strategy_pullback_rsi_max:         60
+strategy_pullback_pdi_ndi_margin:  5
+strategy_pullback_distance_pct:    0.003  # 0.3% فاصله از EMA سریع
+
+# ── خروج ─────────────────────────────────────────────────
+# خروج اجباری اگر:
+#   - روند نزولی قوی (bear_str)
+#   - ADX نزولی و زیر EMA سریع
