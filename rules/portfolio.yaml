@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 11
-approved: '2026-11-30'
+version: 12
+approved: '2026-12-06'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -13,18 +13,20 @@ sleeves:
     symbols: [QQQ, IEF]
     buys_allowed: true
   legacy_1h:            # ربات یک‌ساعته — خرید دوباره فعال (۲۰۲۶/۱۰/۳۱) با سقف ۵ هزار دلار (≈۸۰٪ سهام، ≈۲۰٪ اختیار خرید)
+    # NVDA و MU از این sleeve حذف شدند چون tech_ema9 صاحب آن‌هاست
     capital_usd: 5000
-    symbols: [AMZN, CRGY, KRMN, MU, NVDA, DELL, CVX, HON]
-    option_roots: [AMZN, CRGY, KRMN, MU, NVDA, DELL, CVX, HON]
+    symbols: [AMZN, CRGY, KRMN, DELL, CVX, HON]
+    option_roots: [AMZN, CRGY, KRMN, DELL, CVX, HON]
     buys_allowed: true
   copy_trade:           # کپی ترید از تریدرهای بزرگ (قواعد جزئی در rules/copy_trade.yaml)
     capital_usd: 10000
     symbols: ['*']      # هر سهمی که صاحب دیگری ندارد
     buys_allowed: true
   btc_momentum:         # مومنتوم ۲۸ روزه‌ی بیت‌کوین (قواعد در rules/btc_momentum.yaml)
+    # btc_ema_spread و btc_prudential صاحب BTCUSD هستند؛ این sleeve غیرفعال
     capital_usd: 5000
-    symbols: [BTCUSD, BTC/USD]
-    buys_allowed: true
+    symbols: []
+    buys_allowed: false
   eth_weekend:          # خرید اتریوم آخر هفته (قواعد در rules/eth_weekend.yaml)
     capital_usd: 5000
     symbols: [ETHUSD, ETH/USD]
@@ -51,12 +53,14 @@ sleeves:
     symbols: [FSLR]
     buys_allowed: true
   btc_ema_spread:       # BTC: نگه‌داشتن وقتی EMA11 بالاتر از EMA29 است (قواعد در rules/btc_ema_spread_bot.yaml)
+    # btc_prudential صاحب اصلی BTC است؛ این sleeve فقط نگه‌دار پوزیشن موجود است
     capital_usd: 3000
-    symbols: [BTCUSD, BTC/USD]
-    buys_allowed: true
+    symbols: []
+    buys_allowed: false
   tech_ema9:            # ۱۵ سهام فناوری: خرید بالای EMA9 روزانه، فروش دو-زیر-EMA9 (قواعد در rules/tech_ema9_bot.yaml)
+    # QQQ از این sleeve حذف شد چون qqq_trend صاحب آن است
     capital_usd: 7500
-    symbols: [NVDA, MU, LRCX, MRVL, INTC, GOOGL, AVGO, KLAC, AMAT, ARM, TSM, STX, QQQ, SMH, SOXX]
+    symbols: [NVDA, MU, LRCX, MRVL, INTC, GOOGL, AVGO, KLAC, AMAT, ARM, TSM, STX, SMH, SOXX]
     buys_allowed: true
   btc_prudential:       # BTC: خرید با چهار فیلتر کیفیتی SMA200+RSI+مومنتوم+حجم (قواعد در rules/btc_prudential_bot.yaml)
     capital_usd: 3000
