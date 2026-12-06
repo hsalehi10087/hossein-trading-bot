@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 11
-approved: '2026-11-30'
+version: 12
+approved: '2026-12-06'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -70,6 +70,10 @@ sleeves:
     short_allowed: true       # فقط همین sleeve اجازه‌ی شورت دارد؛ حساب کلی no_margin: true می‌ماند
     short_margin_factor: 1.5  # سقف شورت = capital_usd / 1.5 — برآورد محافظه‌کارانه‌ی مارجین رگ‌تی (۱۵۰٪ ارزش پوزیشن)
                                # تا این sleeve هرگز بیش از سرمایه‌ی خودش نیاز به مارجین واقعی نداشته باشد
+  trend_combo:          # ترکیب روند: ۵۰٪ BTC (SMA100 با باند ۲٪) + ۵۰٪ TQQQ (QQQ بالای SMA200)؛ rules/trend_combo.yaml
+    capital_usd: 5000     # بخش بیت‌کوین در datastore/trend_combo/state.json جدا حساب می‌شود
+    symbols: [TQQQ]
+    buys_allowed: true
 
 account:
   no_margin: true            # نقد بعد از خریدها نباید از reserve_cash_usd کمتر شود
