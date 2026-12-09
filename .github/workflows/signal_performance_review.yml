@@ -1,0 +1,41 @@
+name: 📊 بررسی روزانه سیگنال‌ها
+
+on:
+  schedule:
+    - cron: '0 14 * * 1-5'   # ۱۷:۳۰ تهران — بعد از بسته‌شدن بازار آمریکا
+  workflow_dispatch:
+
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+      ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DATASTORE: datastore
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout datastore
+        uses: actions/checkout@v4
+        with:
+          repository: hsalehi10087/hossein-trading-bot
+          ref: datastore
+          path: datastore
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: pip install requests pyyaml --break-system-packages -q
+
+      - name: Run review
+        run: python signal_performance_review.py
