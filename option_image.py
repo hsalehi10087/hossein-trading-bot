@@ -1,0 +1,145 @@
+"""تصویر روزانه‌ی «موقعیت‌های آپشن آمریکا» با فونت B Titr (تیترها) و B Nazanin (متن).
+
+Usage: python option_image.py <font_dir> <report.json> <out.png>
+ورودی همان گزارشی است که option_bot.py می‌سازد.
+"""
+import datetime as dt
+import html
+import json
+import pathlib
+import sys
+
+FA = str.maketrans('0123456789.,', '۰۱۲۳۴۵۶۷۸۹٫٬')
+# (عنوان، رنگ، چه زمانی سود می‌دهد)
+KIND = {'bull_put_credit': ('فروش اسپرد پوت', 'up', 'سود می‌دهد اگر سهم پایین‌تر از {a} نرود'),
+        'bear_call_credit': ('فروش اسپرد کال', 'down', 'سود می‌دهد اگر سهم بالاتر از {a} نرود'),
+        'bull_call_debit': ('خرید اسپرد کال', 'up', 'سود می‌دهد اگر سهم بالا برود'),
+        'bear_put_debit': ('خرید اسپرد پوت', 'down', 'سود می‌دهد اگر سهم پایین بیاید')}
+WHY = {'bull_put_credit': 'روند سهم صعودی است و قیمت کمی استراحت کرده.',
+       'bear_call_credit': 'روند سهم نزولی است و قیمت کمی برگشته.',
+       'bull_call_debit': 'روند سهم صعودی است و با قدرت نزدیک سقف ۲۰ روزه است.',
+       'bear_put_debit': 'روند سهم نزولی است و نزدیک کف ۲۰ روزه است.'}
+REASON = {'سود ۵۰٪ حداکثر': 'به نصف بیشترین سود رسید', 'سود ۶۰٪': 'به سود ۶۰٪ رسید',
+          'حد ضرر ۵۰٪': 'به حد ضرر رسید', 'حد ضرر (هزینه‌ی بستن ۲ برابر اعتبار)': 'به حد ضرر رسید',
+          'نزدیک سررسید (≤۷ روز)': 'به سررسید نزدیک شد'}
+
+
+def num(v, d=0, sign=False, money=False):
+    s = f'{abs(v):,.{d}f}'.translate(FA)
+    p = '−' if v < 0 else ('+' if sign and v > 0 else '')
+    return f'<bdi dir="ltr">{p}{"$" if money else ""}{s}</bdi>'
+
+
+def strike(v):
+    return num(v, 0 if v == int(v) else 1)
+
+
+def jalali(iso):
+    g = dt.date.fromisoformat(iso)
+    gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+    gy2 = g.year + 1 if g.month > 2 else g.year
+    days = 355666 + 365 * g.year + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400 + g.day + gdm[g.month - 1]
+    jy = -1595 + 33 * (days // 12053)
+    days %= 12053
+    jy += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        jy += (days - 1) // 365
+        days = (days - 1) % 365
+    jm, jd = (1 + days // 31, 1 + days % 31) if days < 186 else (7 + (days - 186) // 30, 1 + (days - 186) % 30)
+    return f'<bdi dir="ltr">{f"{jy}/{jm:02d}/{jd:02d}".translate(FA)}</bdi>'
+
+
+def sym(s):
+    return f'<bdi dir="ltr">{html.escape(s)}</bdi>'
+
+
+def legs(p):
+    what = 'پوت' if p['kind'] == 'P' else 'کال'
+    a, b = ('بفروش', 'بخر') if p['sell_a'] else ('بخر', 'بفروش')
+    return (f'<div class="legs"><span>{a}: {what} {strike(p["strike_a"])}</span>'
+            f'<span>{b}: {what} {strike(p["strike_b"])}</span></div>')
+
+
+def card(p):
+    title, side, when = KIND[p['strategy']]
+    gain, loss = p['max_gain'] * 100 * p['qty'], p['max_loss'] * 100 * p['qty']
+
+    def cell(label, value):
+        return f'<div><small>{label}</small><b>{value}</b></div>'
+
+    return (f'<div class="card {side}"><div class="top"><span class="sym">{sym(p["underlying"])}</span>'
+            f'<span class="tag">{title}</span></div>'
+            f'<div class="why">{WHY[p["strategy"]]} قیمت سهم: {num(p["price"], 2, money=True)}</div>{legs(p)}'
+            '<div class="grid">'
+            + cell('سررسید', jalali(p['expiry']))
+            + cell('تعداد قرارداد', num(p['qty']))
+            + cell('بیشترین سود', f'<span class="g">{num(gain, money=True)}</span>')
+            + cell('بیشترین ضرر', f'<span class="r">{num(loss, money=True)}</span>')
+            + f'</div><div class="when {side}">{when.format(a=strike(p["strike_a"]))}</div></div>')
+
+
+def pl(v):
+    return f'<span class="{"g" if v >= 0 else "r"}">{num(v, sign=True, money=True)}</span>'
+
+
+def build(r, font_dir):
+    new = ''.join(card(p) for p in r['new']) or (
+        f'<div class="box">امروز موقعیت تازه‌ای نداریم. از {num(r["scanned"])} نماد، {num(r["signals"])} نماد روند مناسب '
+        'داشتند، ولی قرارداد با قیمت و نقدشوندگی خوب پیدا نشد.</div>')
+    body = f'<h2>موقعیت‌های تازه</h2>{new}'
+    if r['closed']:
+        rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
+                       f'<td>{REASON.get(c["reason"], c["reason"])}</td><td>{pl(c["pnl_usd"])}</td></tr>' for c in r['closed'])
+        body += f'<h2>امروز ببندید</h2><table><tr><th>سهم</th><th>نوع</th><th>دلیل</th><th>سود/زیان</th></tr>{rows}</table>'
+    if r['open']:
+        rows = ''.join(f'<tr><td>{sym(p["underlying"])}</td><td>{KIND[p["strategy"]][0]}</td><td>{jalali(p["date_in"])}</td>'
+                       f'<td>{pl(p["pnl_usd"]) if p["pnl_usd"] is not None else "بدون قیمت"}</td></tr>' for p in r['open'])
+        body += f'<h2>موقعیت‌های باز قبلی</h2><table><tr><th>سهم</th><th>نوع</th><th>تاریخ ورود</th><th>سود/زیان</th></tr>{rows}</table>'
+    s = r.get('summary')
+    if s:
+        body += (f'<h2>کارنامه تا امروز</h2><div class="box">{num(s["n"])} معامله بسته شده · '
+                 f'{num(s["win"])}٪ سودده · جمع سود/زیان {pl(s["pnl"])}</div>')
+    font = pathlib.Path(font_dir).resolve().as_uri()
+    return f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
+@font-face{{font-family:T;src:url({font}/Titr.bold.ttf)}}
+@font-face{{font-family:N;src:url({font}/Nazanin.regular.ttf)}}
+body{{margin:0;width:760px;padding:24px;box-sizing:border-box;background:#0f1722;color:#eef3f9;font-family:N;font-size:26px;line-height:1.5}}
+h1,h2{{font-family:T;font-weight:400;margin:0}} h1{{font-size:36px}} h2{{font-size:28px;margin:22px 0 10px}}
+.sub,small,th{{color:#a9bbd0}} .sub{{font-size:23px}}
+.card,.box,table{{background:#1a2635;border-radius:16px;margin-bottom:14px}}
+.card,.box{{padding:12px 18px}}
+.card.up{{border-right:7px solid #5fe09b}} .card.down{{border-right:7px solid #ff6b6b}}
+.top,.legs{{display:flex;justify-content:space-between;align-items:center;gap:12px}}
+.sym,.tag{{font-family:T}} .sym{{font-size:34px;color:#ffd166}} .tag{{font-size:26px}}
+.why{{font-size:24px;color:#cfdbea}}
+.legs{{margin:8px 0}} .legs span{{flex:1;text-align:center;background:#24344a;border-radius:10px;padding:4px;font-size:28px}}
+.grid{{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}}
+small{{display:block;font-size:20px}} .grid b{{font-size:28px}}
+.when{{border-radius:10px;padding:4px 12px;margin-top:8px}} .when.up{{background:#15432f}} .when.down{{background:#4d1f26}}
+table{{width:100%;border-collapse:collapse;text-align:center;font-size:23px}} th,td{{padding:6px}} th{{font-weight:400;font-size:20px}}
+.g{{color:#5fe09b}} .r{{color:#ff8a8a}} .foot{{font-size:22px;color:#a9bbd0}}
+</style><body><h1>🎯 موقعیت‌های آپشن آمریکا</h1>
+<div class="sub">{jalali(r['date'])} · دفتر آزمایشی، سفارش واقعی ثبت نشده است</div>
+{body}
+<h2>راهنما</h2><div class="box foot"><b>اسپرد:</b> خرید و فروش هم‌زمان دو قرارداد تا بیشترین ضرر از قبل معلوم باشد.<br>
+<b>خروج:</b> با سود یا ضرر تعیین‌شده، یا یک هفته مانده به سررسید.<br>
+<b>هشدار:</b> این روش هنوز سودده بودنش ثابت نشده و توصیه‌ی خرید نیست.</div></body></html>"""
+
+
+def render(r, font_dir, out):
+    from playwright.sync_api import sync_playwright
+    out = pathlib.Path(out).resolve()
+    page = out.with_suffix('.html')
+    page.write_text(build(r, font_dir), encoding='utf-8')
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=2, java_script_enabled=False)
+        pg.goto(page.as_uri(), wait_until='load')
+        pg.wait_for_timeout(800)
+        pg.screenshot(path=str(out), full_page=True)
+        b.close()
+
+
+if __name__ == '__main__':
+    render(json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8')), sys.argv[1], sys.argv[3])
