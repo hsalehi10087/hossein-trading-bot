@@ -1,7 +1,8 @@
 """«ربات آپشن»: اسپرد اختیار ریسک‌محدود (call و put، خرید و فروش) روی سهام/ETFهای نقدشونده.
 
 هر روز: روند و مومنتوم از میله‌های روزانه ← انتخاب استراتژی ← پیدا کردن پاها از زنجیره‌ی واقعی Alpaca ←
-دفتر آزمایشی (بدون سفارش واقعی) ← گزارش فارسی تلگرام: هر سیگنال به‌همراه دلیلش + وضعیت دفتر.
+دفتر آزمایشی (بدون سفارش واقعی) ← گزارش تصویری تلگرام (option_image.py): هر سیگنال به‌همراه دلیلش + وضعیت دفتر.
+SEND=no: فقط تصویر ساخته می‌شود؛ نه ارسال و نه ذخیره‌ی دفتر.
 استراتژی‌ها:
   bull_put_credit   روند صعودی + اصلاح کوتاه (RSI ۴۰–۶۵): فروش اسپرد پوت (دریافت پریمیوم)
   bear_call_credit  روند نزولی + برگشت کوتاه (RSI ۳۵–۶۰): فروش اسپرد کال
@@ -17,6 +18,8 @@ import sys
 
 import requests
 import yaml
+
+import option_image
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STORE = os.getenv('DATASTORE', 'datastore')
@@ -177,6 +180,17 @@ def pnl_per_share(pos, val):
     return (pos['entry_net'] - val) if pos['sell_a'] else (val - pos['entry_net'])
 
 
+def reject_reason(strategy, chain, today, rules):
+    """چرا اسپرد ساخته نشد (فقط برای توضیح در گزارش؛ قانون‌ها عوض نمی‌شوند)."""
+    loose = build_spread(strategy, chain, today, {**rules, 'credit_min_frac': 0, 'debit_max_frac': 1})
+    if not loose:
+        return 'قرارداد نقدشونده پیدا نشد'
+    frac = round(loose['entry_net'] / loose['width'] * 100)
+    if strategy.endswith('credit'):
+        return f"پول دریافتی کم بود: {fa(frac)}٪ فاصله‌ی دو قیمت (حداقل {fa(round(rules['credit_min_frac'] * 100))}٪)"
+    return f"گران بود: {fa(frac)}٪ فاصله‌ی دو قیمت (حداکثر {fa(round(rules['debit_max_frac'] * 100))}٪)"
+
+
 def qty_for(spread, rules):
     return int(rules['risk_per_trade_usd'] // (spread['max_loss'] * 100))
 
@@ -221,12 +235,23 @@ def quotes_for(syms):
     return out
 
 
-def tg(text):
+def send_photo(path):
     tok = os.getenv('TELEGRAM_BOT_TOKEN', '')
-    print(text)
-    for c in [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() and c.strip() != 'none']:
-        requests.post(f'https://api.telegram.org/bot{tok}/sendMessage', timeout=30,
-                      data={'chat_id': c, 'text': text[:3900], 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'})
+    chats = [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() and c.strip() != 'none']
+    if not tok or not chats:
+        raise RuntimeError('option_bot: Telegram secrets are missing')
+    for c in chats:
+        with open(path, 'rb') as f:
+            r = requests.post(f'https://api.telegram.org/bot{tok}/sendPhoto', timeout=60,
+                              data={'chat_id': c, 'caption': '🎯 موقعیت‌های آپشن آمریکا'}, files={'photo': f})
+        if not r.ok:                                  # پیام خطا بدون URL (توکن در آن است)
+            raise RuntimeError(f'Telegram HTTP {r.status_code}: {r.text[:200]}')
+
+
+def market_open():
+    r = requests.get('https://paper-api.alpaca.markets/v2/clock', headers=H, timeout=30)
+    r.raise_for_status()
+    return bool(r.json()['is_open'])
 
 
 def summary(state):
@@ -241,9 +266,16 @@ def summary(state):
 def main():
     rules = load_rules()
     today = dt.date.today()
+    send = os.getenv('SEND', 'yes') == 'yes'
     state = json.load(open(STATE, encoding='utf-8')) if os.path.exists(STATE) else \
         {'open': [], 'closed': [], 'signals': [], 'started': str(today)}
-    lines = []
+    if send and state.get('last_sent') == str(today):
+        print('option_bot: already sent today')
+        return 0
+    if send and not market_open():
+        print('option_bot: US market is closed; option quotes are not usable, nothing sent')
+        return 0
+    closed_today = []
 
     # ۱) مدیریت پوزیشن‌های باز (دفتر آزمایشی)
     q = quotes_for([s for p in state['open'] for s in (p['leg_a'], p['leg_b'])]) if state['open'] else {}
@@ -253,16 +285,17 @@ def main():
         why = exit_reason(p, val, today, rules)
         if why:
             pnl = pnl_per_share(p, val) * 100 * p['qty']
-            state['closed'].append({**p, 'exit': val, 'date_out': str(today), 'reason': why,
-                                    'pnl_usd': round(pnl, 2), 'risk_usd': round(p['max_loss'] * 100 * p['qty'], 2)})
-            lines.append(f"🔒 بسته شد {p['underlying']} — {NAMES[p['strategy']]}: {fa(round(pnl, 1))}$ ({why})")
+            done = {**p, 'exit': val, 'date_out': str(today), 'reason': why,
+                    'pnl_usd': round(pnl, 2), 'risk_usd': round(p['max_loss'] * 100 * p['qty'], 2)}
+            state['closed'].append(done)
+            closed_today.append(done)
         else:
             p['last_val'] = val
             keep.append(p)
     state['open'] = keep
 
     # ۲) سیگنال‌های تازه
-    new = []
+    new, rejected, scanned, found = [], [], 0, 0
     held = {p['underlying'] for p in state['open']}
     for sym in rules['universe']:
         if len(state['open']) + len(new) >= rules['max_positions'] or len(new) >= rules['max_new_per_day']:
@@ -270,55 +303,51 @@ def main():
         if sym in held:
             continue
         try:
-            strat, why = pick_strategy(daily_closes(sym))
+            closes = daily_closes(sym)
+            scanned += 1
+            strat, why = pick_strategy(closes)
             if not strat:
                 continue
+            found += 1
             kind = 'P' if strat in ('bull_put_credit', 'bear_put_debit') else 'C'
-            sp = build_spread(strat, option_chain(sym, kind, today, rules), today, rules)
+            chain = option_chain(sym, kind, today, rules)
+            sp = build_spread(strat, chain, today, rules)
             if not sp:
-                print('skip', sym, strat, 'no suitable spread')
+                rejected.append({'underlying': sym, 'strategy': strat,
+                                 'reason': reject_reason(strat, chain, today, rules)})
                 continue
         except Exception as e:
             print('⚠️', sym, e)
             continue
         qty = qty_for(sp, rules)
         if qty < 1:
+            rejected.append({'underlying': sym, 'strategy': strat,
+                             'reason': f"ضرر احتمالی هر قرارداد {fa(round(sp['max_loss'] * 100))}$ بیشتر از سقف {fa(rules['risk_per_trade_usd'])}$"})
             continue
-        pos = {**sp, 'underlying': sym, 'qty': qty, 'date_in': str(today), 'why': why}
+        pos = {**sp, 'underlying': sym, 'qty': qty, 'date_in': str(today), 'why': why, 'price': closes[-1],
+               'strike_a': parse_occ(sp['leg_a'])['strike'], 'strike_b': parse_occ(sp['leg_b'])['strike']}
         new.append(pos)
         state['signals'].append({'date': str(today), 'underlying': sym, 'strategy': strat, 'why': why,
                                  'legs': f"{sp['leg_a']} / {sp['leg_b']}", 'net': sp['entry_net']})
     state['open'] += new
 
-    # ۳) گزارش
-    L = ['<b>🎯 ربات آپشن — گزارش روزانه</b> (دفتر آزمایشی، سفارش واقعی ثبت نشده)']
-    for p in new:
-        side = 'دریافتی' if p['sell_a'] else 'پرداختی'
-        L.append(f"\n🆕 <b>{p['underlying']}</b> — {NAMES[p['strategy']]}\n"
-                 f"دلیل: {p['why']}\n"
-                 f"{p['leg_a']} ↔ {p['leg_b']} | سررسید {p['expiry']} ({fa(p['dte'])} روز)\n"
-                 f"{side} هر سهم: {fa(p['entry_net'])}$ | تعداد: {fa(p['qty'])} | بیشترین ضرر: "
-                 f"{fa(round(p['max_loss'] * 100 * p['qty']))}$ | بیشترین سود: {fa(round(p['max_gain'] * 100 * p['qty']))}$")
-    if not new:
-        L.append('امروز سیگنال تازه‌ای با شرایط نقدشوندگی و قیمت مناسب پیدا نشد.')
-    L += [''] + lines
-    if state['open']:
-        L.append('\n<b>پوزیشن‌های باز:</b>')
-        for p in state['open']:
-            v = p.get('last_val')
-            pl = f" | سود/زیان فعلی {fa(round(pnl_per_share(p, v) * 100 * p['qty'], 1))}$" if v is not None else ''
-            L.append(f"• {p['underlying']} {NAMES[p['strategy']]} (از {p['date_in']}){pl}")
-    s = summary(state)
-    days = (today - dt.date.fromisoformat(state['started'])).days
-    if s:
-        L.append(f"\n<b>جمع بسته‌شده‌ها:</b> {fa(s['n'])} معامله، برد {fa(round(s['win']))}٪، سود/زیان {fa(round(s['pnl'], 1))}$")
-    if days >= 7 and not state.get('week_reported'):
-        L.append('\n📊 <b>گزارش یک‌هفته:</b> ' + (f"{fa(s['n'])} معامله بسته شد؛ سود/زیان {fa(round(s['pnl'], 1))}$." if s else
-                 'تا امروز معامله‌ای بسته نشده؛ بازده فقط روی پوزیشن‌های باز است.'))
-        state['week_reported'] = True
-    os.makedirs(os.path.dirname(STATE), exist_ok=True)
-    json.dump(state, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    tg('\n'.join(L))
+    # ۳) گزارش تصویری
+    new_syms = {p['underlying'] for p in new}
+    older = [{**p, 'pnl_usd': None if p.get('last_val') is None else
+              round(pnl_per_share(p, p['last_val']) * 100 * p['qty'], 1)}
+             for p in state['open'] if p['underlying'] not in new_syms]
+    report = {'date': str(today), 'scanned': scanned, 'signals': found, 'new': new, 'rejected': rejected, 'closed': closed_today,
+              'open': older, 'summary': summary(state)}
+    print('REPORT ' + json.dumps(report, ensure_ascii=False))
+    if not scanned:
+        raise RuntimeError('option_bot: no price data for any symbol')
+    out = os.getenv('IMAGE_OUT', '/tmp/option.png')
+    option_image.render(report, os.getenv('FONT_DIR', '/tmp/font/package'), out)
+    if send:
+        send_photo(out)
+        state['last_sent'] = str(today)
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        json.dump(state, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return 0
 
 
