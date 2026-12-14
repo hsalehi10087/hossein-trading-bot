@@ -14,6 +14,7 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from engine import conductor as PC  # noqa: E402
+from engine.reserved import free_btc  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STORE = os.getenv('DATASTORE', 'datastore')
@@ -78,7 +79,7 @@ def main():
     sig, roc = signal(closes, rules['lookback_days'])
     price = closes[-1]
     acct, positions = get('/account'), get('/positions')
-    held = sum(float(p['qty']) for p in positions if p['symbol'] in ('BTCUSD', 'BTC/USD'))
+    held = free_btc(sum(float(p['qty']) for p in positions if p['symbol'] in ('BTCUSD', 'BTC/USD')))
     want = target_qty(sig, rules['capital_usd'], price)
     state = {'date': dates[-1], 'roc_pct': round(roc * 100, 2), 'signal': sig, 'price': price, 'held': held, 'target': want}
     msg = None
