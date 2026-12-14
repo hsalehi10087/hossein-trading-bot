@@ -180,6 +180,17 @@ def pnl_per_share(pos, val):
     return (pos['entry_net'] - val) if pos['sell_a'] else (val - pos['entry_net'])
 
 
+def reject_reason(strategy, chain, today, rules):
+    """چرا اسپرد ساخته نشد (فقط برای توضیح در گزارش؛ قانون‌ها عوض نمی‌شوند)."""
+    loose = build_spread(strategy, chain, today, {**rules, 'credit_min_frac': 0, 'debit_max_frac': 1})
+    if not loose:
+        return 'قرارداد نقدشونده پیدا نشد'
+    frac = round(loose['entry_net'] / loose['width'] * 100)
+    if strategy.endswith('credit'):
+        return f"پول دریافتی کم بود: {fa(frac)}٪ فاصله‌ی دو قیمت (حداقل {fa(round(rules['credit_min_frac'] * 100))}٪)"
+    return f"گران بود: {fa(frac)}٪ فاصله‌ی دو قیمت (حداکثر {fa(round(rules['debit_max_frac'] * 100))}٪)"
+
+
 def qty_for(spread, rules):
     return int(rules['risk_per_trade_usd'] // (spread['max_loss'] * 100))
 
@@ -284,7 +295,7 @@ def main():
     state['open'] = keep
 
     # ۲) سیگنال‌های تازه
-    new, scanned, found = [], 0, 0
+    new, rejected, scanned, found = [], [], 0, 0
     held = {p['underlying'] for p in state['open']}
     for sym in rules['universe']:
         if len(state['open']) + len(new) >= rules['max_positions'] or len(new) >= rules['max_new_per_day']:
@@ -299,15 +310,19 @@ def main():
                 continue
             found += 1
             kind = 'P' if strat in ('bull_put_credit', 'bear_put_debit') else 'C'
-            sp = build_spread(strat, option_chain(sym, kind, today, rules), today, rules)
+            chain = option_chain(sym, kind, today, rules)
+            sp = build_spread(strat, chain, today, rules)
             if not sp:
-                print('skip', sym, strat, 'no suitable spread')
+                rejected.append({'underlying': sym, 'strategy': strat,
+                                 'reason': reject_reason(strat, chain, today, rules)})
                 continue
         except Exception as e:
             print('⚠️', sym, e)
             continue
         qty = qty_for(sp, rules)
         if qty < 1:
+            rejected.append({'underlying': sym, 'strategy': strat,
+                             'reason': f"ضرر احتمالی هر قرارداد {fa(round(sp['max_loss'] * 100))}$ بیشتر از سقف {fa(rules['risk_per_trade_usd'])}$"})
             continue
         pos = {**sp, 'underlying': sym, 'qty': qty, 'date_in': str(today), 'why': why, 'price': closes[-1],
                'strike_a': parse_occ(sp['leg_a'])['strike'], 'strike_b': parse_occ(sp['leg_b'])['strike']}
@@ -321,7 +336,7 @@ def main():
     older = [{**p, 'pnl_usd': None if p.get('last_val') is None else
               round(pnl_per_share(p, p['last_val']) * 100 * p['qty'], 1)}
              for p in state['open'] if p['underlying'] not in new_syms]
-    report = {'date': str(today), 'scanned': scanned, 'signals': found, 'new': new, 'closed': closed_today,
+    report = {'date': str(today), 'scanned': scanned, 'signals': found, 'new': new, 'rejected': rejected, 'closed': closed_today,
               'open': older, 'summary': summary(state)}
     print('REPORT ' + json.dumps(report, ensure_ascii=False))
     if not scanned:

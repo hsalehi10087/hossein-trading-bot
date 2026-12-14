@@ -85,9 +85,13 @@ def pl(v):
 
 def build(r, font_dir):
     new = ''.join(card(p) for p in r['new']) or (
-        f'<div class="box">امروز موقعیت تازه‌ای نداریم. از {num(r["scanned"])} نماد، {num(r["signals"])} نماد روند مناسب '
-        'داشتند، ولی قرارداد با قیمت و نقدشوندگی خوب پیدا نشد.</div>')
+        f'<div class="box">امروز موقعیت تازه‌ای نداریم. {num(r["scanned"])} نماد بررسی شد و '
+        f'{num(r["signals"])} نماد روند مناسب داشتند.</div>')
     body = f'<h2>موقعیت‌های تازه</h2>{new}'
+    if r.get('rejected'):
+        rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td><td>{c["reason"]}</td></tr>'
+                       for c in r['rejected'])
+        body += f'<h2>نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
     if r['closed']:
         rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
                        f'<td>{REASON.get(c["reason"], c["reason"])}</td><td>{pl(c["pnl_usd"])}</td></tr>' for c in r['closed'])
