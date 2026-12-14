@@ -54,6 +54,11 @@ def sym(s):
     return f'<bdi dir="ltr">{html.escape(s)}</bdi>'
 
 
+def chip(s):
+    color = ('#ff7ab6', '#4fd1ff', '#ffd166', '#b794ff', '#5fe09b', '#ff9f5a')[sum(map(ord, s)) % 6]
+    return f'<span class="chip" style="background:{color}">{sym(s)}</span>'
+
+
 def legs(p):
     what = 'پوت' if p['kind'] == 'P' else 'کال'
     a, b = ('بفروش', 'بخر') if p['sell_a'] else ('بخر', 'بفروش')
@@ -87,22 +92,22 @@ def build(r, font_dir):
     new = ''.join(card(p) for p in r['new']) or (
         f'<div class="box">امروز موقعیت تازه‌ای نداریم. {num(r["scanned"])} نماد بررسی شد و '
         f'{num(r["signals"])} نماد روند مناسب داشتند.</div>')
-    body = f'<h2>موقعیت‌های تازه</h2>{new}'
+    body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}'
     if r.get('rejected'):
-        rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td><td>{c["reason"]}</td></tr>'
+        rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
                        for c in r['rejected'])
-        body += f'<h2>نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
+        body += f'<h2 class="c2">🟠 نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
     if r['closed']:
         rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
                        f'<td>{REASON.get(c["reason"], c["reason"])}</td><td>{pl(c["pnl_usd"])}</td></tr>' for c in r['closed'])
-        body += f'<h2>امروز ببندید</h2><table><tr><th>سهم</th><th>نوع</th><th>دلیل</th><th>سود/زیان</th></tr>{rows}</table>'
+        body += f'<h2 class="c3">🔒 امروز ببندید</h2><table><tr><th>سهم</th><th>نوع</th><th>دلیل</th><th>سود/زیان</th></tr>{rows}</table>'
     if r['open']:
         rows = ''.join(f'<tr><td>{sym(p["underlying"])}</td><td>{KIND[p["strategy"]][0]}</td><td>{jalali(p["date_in"])}</td>'
                        f'<td>{pl(p["pnl_usd"]) if p["pnl_usd"] is not None else "بدون قیمت"}</td></tr>' for p in r['open'])
-        body += f'<h2>موقعیت‌های باز قبلی</h2><table><tr><th>سهم</th><th>نوع</th><th>تاریخ ورود</th><th>سود/زیان</th></tr>{rows}</table>'
+        body += f'<h2 class="c4">📂 موقعیت‌های باز قبلی</h2><table><tr><th>سهم</th><th>نوع</th><th>تاریخ ورود</th><th>سود/زیان</th></tr>{rows}</table>'
     s = r.get('summary')
     if s:
-        body += (f'<h2>کارنامه تا امروز</h2><div class="box">{num(s["n"])} معامله بسته شده · '
+        body += (f'<h2 class="c5">📊 کارنامه تا امروز</h2><div class="box">{num(s["n"])} معامله بسته شده · '
                  f'{num(s["win"])}٪ سودده · جمع سود/زیان {pl(s["pnl"])}</div>')
     font = pathlib.Path(font_dir).resolve().as_uri()
     return f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
@@ -123,10 +128,25 @@ small{{display:block;font-size:20px}} .grid b{{font-size:28px}}
 .when{{border-radius:10px;padding:4px 12px;margin-top:8px}} .when.up{{background:#15432f}} .when.down{{background:#4d1f26}}
 table{{width:100%;border-collapse:collapse;text-align:center;font-size:23px}} th,td{{padding:6px}} th{{font-weight:400;font-size:20px}}
 .g{{color:#5fe09b}} .r{{color:#ff8a8a}} .foot{{font-size:22px;color:#a9bbd0}}
-</style><body><h1>🎯 موقعیت‌های آپشن آمریکا</h1>
-<div class="sub">{jalali(r['date'])} · دفتر آزمایشی، سفارش واقعی ثبت نشده است</div>
+body{{background:linear-gradient(170deg,#1b1145,#0f2a4a 55%,#0d3b3f)}}
+header{{background:linear-gradient(100deg,#7b2ff7,#f107a3,#ff8a00);border-radius:20px;padding:14px 20px}}
+header .sub{{color:#fff}}
+h2{{border-radius:12px;padding:4px 16px;color:#10131f}}
+.c1{{background:linear-gradient(90deg,#38ef7d,#a8ff78)}} .c2{{background:linear-gradient(90deg,#ffb347,#ffdd55)}}
+.c3{{background:linear-gradient(90deg,#ff6b6b,#ff9bb3)}} .c4{{background:linear-gradient(90deg,#4fd1ff,#8ee7ff)}}
+.c5{{background:linear-gradient(90deg,#b794ff,#e0c3ff)}} .c6{{background:linear-gradient(90deg,#2ee6d6,#9ff5e4)}}
+.card,.box,table{{background:#1e2a4a}}
+.box{{border:2px solid #4fd1ff55}}
+table{{overflow:hidden}} th{{background:#34407a;color:#fff}}
+tr:nth-child(odd) td{{background:#26335c}}
+.chip{{display:inline-block;border-radius:10px;padding:0 12px;color:#10131f;font-weight:700}}
+td.up{{color:#6dffae}} td.down{{color:#ff9bb3}} td.why2{{color:#ffe08a}}
+.legs span:first-child{{background:#5b2a86}} .legs span:last-child{{background:#14608a}}
+.foot{{color:#dbe6ff}} .foot b{{color:#ffd166}}
+</style><body><header><h1>🎯 موقعیت‌های آپشن آمریکا</h1>
+<div class="sub">{jalali(r['date'])} · دفتر آزمایشی، سفارش واقعی ثبت نشده است</div></header>
 {body}
-<h2>راهنما</h2><div class="box foot"><b>اسپرد:</b> خرید و فروش هم‌زمان دو قرارداد تا بیشترین ضرر از قبل معلوم باشد.<br>
+<h2 class="c6">💡 راهنما</h2><div class="box foot"><b>اسپرد:</b> خرید و فروش هم‌زمان دو قرارداد تا بیشترین ضرر از قبل معلوم باشد.<br>
 <b>خروج:</b> با سود یا ضرر تعیین‌شده، یا یک هفته مانده به سررسید.<br>
 <b>هشدار:</b> این روش هنوز سودده بودنش ثابت نشده و توصیه‌ی خرید نیست.</div></body></html>"""
 
