@@ -18,6 +18,8 @@ import requests
 import yaml
 import yfinance as yf
 
+from engine.reserved import free_btc
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STORE = os.getenv('DATASTORE', 'datastore')
 STATE = os.path.join(STORE, 'btc_ema', 'state.json')
@@ -140,7 +142,7 @@ def main():
 
     state = load_state()
     pos = alpaca_get('/positions')
-    held = sum(float(p['qty']) for p in pos if p['symbol'] in ('BTCUSD', 'BTC/USD'))
+    held = free_btc(sum(float(p['qty']) for p in pos if p['symbol'] in ('BTCUSD', 'BTC/USD')))
 
     action, reason, msg = None, '', None
     new_state = state.copy()
