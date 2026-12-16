@@ -8,6 +8,7 @@ import html
 import json
 import pathlib
 import re
+import struct
 import sys
 
 FA = str.maketrans('0123456789.,', '۰۱۲۳۴۵۶۷۸۹٫٬')
@@ -124,16 +125,18 @@ def pl(v):
 
 
 def build(r, font_dir):
+    cov = (f'<div class="foot2">{num(r["scanned"])} نماد بررسی شد · {num(r["signals"])} نماد روند مناسب داشتند · '
+           f'قرارداد {num(r.get("checked", 0))} نماد بررسی شد'
+           + (f' · {num(r["unchecked"])} نماد به خاطر کمبود وقت بررسی نشد' if r.get('unchecked') else '') + '</div>')
     new = ''.join(card(p) for p in r['new']) or (
-        f'<div class="box">امروز موقعیت تازه‌ای نداریم. {num(r["scanned"])} نماد بررسی شد و '
-        f'{num(r["signals"])} نماد روند مناسب داشتند.</div>')
-    body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}'
+        '<div class="box">امروز موقعیت تازه‌ای نداریم.</div>')
+    body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}{cov}'
     if r.get('rejected'):
         rej = sorted(r['rejected'], key=lambda c: 'نقدشونده' in c['reason'])   # قرارداد نقدشونده‌نیافتن آخر
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
                        for c in rej[:8])
-        if len(rej) > 8:
-            rows += f'<tr><td colspan="3" class="why2">و {num(len(rej) - 8)} مورد دیگر (بیشتر: قرارداد نقدشونده نبود)</td></tr>'
+        if r.get('rejected_total', len(rej)) > 8:
+            rows += f'<tr><td colspan="3" class="why2">و {num(r.get("rejected_total", len(rej)) - 8)} مورد دیگر (بیشتر: قرارداد نقدشونده نبود)</td></tr>'
         body += f'<h2 class="c2">🟠 نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
     if r['closed']:
         rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
@@ -211,10 +214,15 @@ def render(r, font_dir, out):
     page.write_text(build(r, font_dir), encoding='utf-8')
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=2, java_script_enabled=False)
-        pg.goto(page.as_uri(), wait_until='load')
-        pg.wait_for_timeout(800)
-        pg.screenshot(path=str(out), full_page=True)
+        for scale in (2, 1.5, 1.2):                   # تلگرام: مجموع طول و عرض عکس ≤ ۱۰۰۰۰ پیکسل
+            pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=scale, java_script_enabled=False)
+            pg.goto(page.as_uri(), wait_until='load')
+            pg.wait_for_timeout(800)
+            pg.screenshot(path=str(out), full_page=True)
+            pg.close()
+            w, h = struct.unpack('>II', out.read_bytes()[16:24])
+            if w + h <= 9500:
+                break
         b.close()
 
 

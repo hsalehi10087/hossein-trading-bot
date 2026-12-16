@@ -20,7 +20,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,6 +47,13 @@ jobs:
         run: |
           echo "::add-mask::$TELEGRAM_BOT_TOKEN"
           python3 option_bot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: option-image
+          path: /tmp/option.png
+          retention-days: 3
+          if-no-files-found: ignore
       - if: success()
         run: scripts/datastore.sh push "🎯 option bot $(date -u +%F)"
       - name: Alert on failure

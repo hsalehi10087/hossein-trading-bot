@@ -14,7 +14,9 @@ import datetime as dt
 import json
 import os
 import re
+import struct
 import sys
+import time
 
 import requests
 import yaml
@@ -98,7 +100,7 @@ def mid(q):
 def liquid(snap, rules):
     q = snap.get('latestQuote') or {}
     m = mid(q)
-    return m is not None and (q['ap'] - q['bp']) / m <= rules['max_rel_spread']
+    return m is not None and m >= rules.get('min_leg_mid', 0) and (q['ap'] - q['bp']) / m <= rules['max_rel_spread']
 
 
 def build_spread(strategy, chain, today, rules):
@@ -138,7 +140,7 @@ def build_spread(strategy, chain, today, rules):
             w, n = abs(r[0]['strike'] - a[0]['strike']), a[2] - r[2]
             return far(r) and w > 0 and 0 < n <= cap and n <= rules['debit_max_frac'] * w
         if not fits(b):                               # گران بود: باریک‌ترین اسپردی که در سقف ریسک جا شود
-            alt = sorted([r for r in rows if fits(r)], key=lambda r: -abs(r[0]['strike'] - a[0]['strike']))
+            alt = sorted([r for r in rows if fits(r)], key=lambda r: abs(r[1] - b_t))
             if alt:
                 b = alt[0]
         if b[0]['strike'] == a[0]['strike']:
@@ -160,6 +162,8 @@ def build_spread(strategy, chain, today, rules):
     be = ka - net if kind == 'P' else ka + net        # قیمت سربه‌سر سهم در سررسید
     d_be = min(max(a[1] + (b[1] - a[1]) * (be - ka) / (kb - ka), 0.0), 1.0)   # احتمال تقریبی رسیدن به سربه‌سر (از دلتا)
     pop = (1 - d_be) if credit else d_be
+    if max_loss <= 0 or max_gain <= 0 or max_gain / max_loss > rules.get('max_reward_risk', 1e9):
+        return None
     score = (pop * max_gain - (1 - pop) * max_loss) / max_loss
     atm = min(rows, key=lambda r: abs(r[1] - 0.5))[5]
     return {'strategy': strategy, 'expiry': str(exp), 'be': round(be, 2), 'pop': round(pop * 100), 'delta_b': round(b[1], 2),
@@ -214,7 +218,11 @@ def qty_for(spread, rules):
 
 # ---------------------------------------------------------------- Alpaca
 def get(path, **params):
-    r = requests.get(DATA + path, headers=H, params=params, timeout=40)
+    for i in range(4):
+        r = requests.get(DATA + path, headers=H, params=params, timeout=40)
+        if r.status_code != 429:
+            break
+        time.sleep(3 * (i + 1))
     r.raise_for_status()
     return r.json()
 
@@ -223,6 +231,47 @@ def daily_closes(sym, n=260):
     start = str(dt.date.today() - dt.timedelta(days=int(n * 1.6)))
     js = get('/v2/stocks/bars', symbols=sym, timeframe='1Day', start=start, limit=1000, feed='iex', adjustment='split')
     return [float(b['c']) for b in (js.get('bars') or {}).get(sym, [])]
+
+
+def load_universe(rules):
+    """همه‌ی سهام/ETF آپشن‌دار Alpaca؛ اگر نشد، فهرست ثابت قانون‌ها."""
+    base = list(rules['universe'])
+    if not rules.get('dynamic_universe'):
+        return base
+    try:
+        r = requests.get('https://paper-api.alpaca.markets/v2/assets', headers=H, timeout=90,
+                         params={'status': 'active', 'asset_class': 'us_equity', 'attributes': 'options_enabled'})
+        r.raise_for_status()
+        syms = [a['symbol'] for a in r.json() if a.get('tradable') and re.fullmatch(r'[A-Z]{1,5}', a['symbol'])]
+    except Exception as e:
+        print('⚠️ assets', type(e).__name__)
+        return base
+    return sorted(set(syms) | set(base)) if len(syms) > 100 else base
+
+
+def bulk_bars(symbols, n=260):
+    """{sym: (closes, avg20 dollar volume)} با درخواست‌های گروهی (۲۰۰ نماد در هر درخواست)."""
+    start = str(dt.date.today() - dt.timedelta(days=int(n * 1.6)))
+    raw = {}
+    for i in range(0, len(symbols), 200):
+        tok = None
+        for _ in range(40):
+            p = {'symbols': ','.join(symbols[i:i + 200]), 'timeframe': '1Day', 'start': start, 'limit': 10000,
+                 'feed': 'iex', 'adjustment': 'split'}
+            if tok:
+                p['page_token'] = tok
+            js = get('/v2/stocks/bars', **p)
+            for sym, bars in (js.get('bars') or {}).items():
+                raw.setdefault(sym, []).extend(bars)
+            tok = js.get('next_page_token')
+            if not tok:
+                break
+    out = {}
+    for sym, bars in raw.items():
+        c = [float(b['c']) for b in bars]
+        dv = [float(b['c']) * float(b.get('v') or 0) for b in bars[-20:]]
+        out[sym] = (c, sum(dv) / len(dv) if dv else 0)
+    return out
 
 
 def option_chain(sym, kind, today, rules):
@@ -257,10 +306,14 @@ def send_photo(path):
     chats = [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() and c.strip() != 'none']
     if not tok or not chats:
         raise RuntimeError('option_bot: Telegram secrets are missing')
+    with open(path, 'rb') as f:
+        w, h = struct.unpack('>II', f.read(24)[16:24])
+    big = w + h > 9500
     for c in chats:
         with open(path, 'rb') as f:
-            r = requests.post(f'https://api.telegram.org/bot{tok}/sendPhoto', timeout=60,
-                              data={'chat_id': c, 'caption': '🎯 موقعیت‌های آپشن آمریکا'}, files={'photo': f})
+            r = requests.post(f'https://api.telegram.org/bot{tok}/' + ('sendDocument' if big else 'sendPhoto'), timeout=60,
+                              data={'chat_id': c, 'caption': '🎯 موقعیت‌های آپشن آمریکا'},
+                              files={'document' if big else 'photo': f})
         if not r.ok:                                  # پیام خطا بدون URL (توکن در آن است)
             raise RuntimeError(f'Telegram HTTP {r.status_code}: {r.text[:200]}')
 
@@ -278,6 +331,7 @@ def fh(path, **params):
     key = os.getenv('FINNHUB_KEY', '')
     if not key:
         return None
+    time.sleep(1.1)                                   # سقف رایگان: ۶۰ درخواست در دقیقه
     try:
         r = requests.get(FH + path, params={**params, 'token': key}, timeout=20)
         r.raise_for_status()
@@ -371,20 +425,29 @@ def main():
 
     # ۲) نامزدها: همه‌ی فهرست بررسی می‌شود، بعد بهترین‌ها (امتیاز ارزش مورد انتظار) انتخاب می‌شوند
     held = {p['underlying'] for p in state['open']}
-    cands, rejected, sparks, scanned, found = [], [], {}, 0, 0
+    cands, rejected, sparks, found, checked, unchecked = [], [], {}, 0, 0, 0
+    universe = [x for x in load_universe(rules) if x not in held]
+    bars = bulk_bars(universe)
+    scanned = len(bars)
+    todo = []
+    for sym, (closes, dvol) in bars.items():
+        if closes[-1] < rules.get('min_price', 0) or dvol < rules.get('min_iex_dollar_volume', 0):
+            continue
+        strat, why = pick_strategy(closes)
+        if strat:
+            todo.append((dvol, sym, strat, why, closes))
+    found = len(todo)
+    todo.sort(key=lambda t: -t[0])                    # نقدشونده‌ترین‌ها اول
+    t0 = time.monotonic()
 
     def reject(sym, strat, why):
         rejected.append({'underlying': sym, 'strategy': strat, 'reason': why})
-    for sym in rules['universe']:
-        if sym in held:
+    for _, sym, strat, why, closes in todo:
+        if time.monotonic() - t0 > rules.get('time_budget_min', 25) * 60:
+            unchecked += 1
             continue
+        checked += 1
         try:
-            closes = daily_closes(sym)
-            scanned += 1
-            strat, why = pick_strategy(closes)
-            if not strat:
-                continue
-            found += 1
             kind = 'P' if strat in ('bull_put_credit', 'bear_put_debit') else 'C'
             chain = option_chain(sym, kind, today, rules)
             sp = build_spread(strat, chain, today, rules)
@@ -414,11 +477,11 @@ def main():
             sparks[sym] = [round(c, 2) for c in closes[-126:][::2]]
         except Exception as e:
             print('⚠️', sym, type(e).__name__, str(e)[:120])
-    cands.sort(key=lambda p: -p['score'])
+    cands.sort(key=lambda p: (-p['pop'], -p['score']))      # بیشترین احتمال سود اول
     slots = max(0, min(rules['max_positions'] - len(state['open']), rules['max_new_per_day']))
     new = cands[:slots]
     for p in cands[slots:]:
-        reject(p['underlying'], p['strategy'], 'امتیاز کمتر از موقعیت‌های برتر امروز بود')
+        reject(p['underlying'], p['strategy'], 'احتمال سود کمتر از موقعیت‌های برتر امروز بود')
     state['open'] += new
     for p in new:
         state['signals'].append({'date': str(today), 'underlying': p['underlying'], 'strategy': p['strategy'], 'why': p['why'],
@@ -430,11 +493,12 @@ def main():
               round(pnl_per_share(p, p['last_val']) * 100 * p['qty'], 1)}
              for p in state['open'] if p['underlying'] not in new_syms]
     week = [c for c in state['closed'] if (today - dt.date.fromisoformat(c['date_out'])).days < 7]
-    report = {'date': str(today), 'scanned': scanned, 'signals': found,
+    report = {'date': str(today), 'scanned': scanned, 'signals': found, 'checked': checked, 'unchecked': unchecked,
               'new': [{**p, 'spark': sparks.get(p['underlying'])} for p in new],
-              'rejected': rejected, 'closed': closed_today, 'open': older,
+              'rejected': rejected[:30], 'rejected_total': len(rejected), 'closed': closed_today, 'open': older,
               'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week}
-    print('REPORT ' + json.dumps(report, ensure_ascii=False))
+    print('REPORT ' + json.dumps({k: v for k, v in report.items() if k not in ('new', 'rejected')}, ensure_ascii=False))
+    print('NEW ' + json.dumps([{k: p[k] for k in ('underlying', 'strategy', 'pop', 'score', 'qty', 'earn', 'fund')} for p in new], ensure_ascii=False))
     if not scanned:
         raise RuntimeError('option_bot: no price data for any symbol')
     out = os.getenv('IMAGE_OUT', '/tmp/option.png')
