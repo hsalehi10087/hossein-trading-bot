@@ -100,7 +100,7 @@ def mid(q):
 def liquid(snap, rules):
     q = snap.get('latestQuote') or {}
     m = mid(q)
-    return m is not None and (q['ap'] - q['bp']) / m <= rules['max_rel_spread']
+    return m is not None and m >= rules.get('min_leg_mid', 0) and (q['ap'] - q['bp']) / m <= rules['max_rel_spread']
 
 
 def build_spread(strategy, chain, today, rules):
@@ -140,7 +140,7 @@ def build_spread(strategy, chain, today, rules):
             w, n = abs(r[0]['strike'] - a[0]['strike']), a[2] - r[2]
             return far(r) and w > 0 and 0 < n <= cap and n <= rules['debit_max_frac'] * w
         if not fits(b):                               # گران بود: باریک‌ترین اسپردی که در سقف ریسک جا شود
-            alt = sorted([r for r in rows if fits(r)], key=lambda r: -abs(r[0]['strike'] - a[0]['strike']))
+            alt = sorted([r for r in rows if fits(r)], key=lambda r: abs(r[1] - b_t))
             if alt:
                 b = alt[0]
         if b[0]['strike'] == a[0]['strike']:
@@ -162,7 +162,7 @@ def build_spread(strategy, chain, today, rules):
     be = ka - net if kind == 'P' else ka + net        # قیمت سربه‌سر سهم در سررسید
     d_be = min(max(a[1] + (b[1] - a[1]) * (be - ka) / (kb - ka), 0.0), 1.0)   # احتمال تقریبی رسیدن به سربه‌سر (از دلتا)
     pop = (1 - d_be) if credit else d_be
-    if max_loss <= 0 or max_gain <= 0:
+    if max_loss <= 0 or max_gain <= 0 or max_gain / max_loss > rules.get('max_reward_risk', 1e9):
         return None
     score = (pop * max_gain - (1 - pop) * max_loss) / max_loss
     atm = min(rows, key=lambda r: abs(r[1] - 0.5))[5]
@@ -477,11 +477,11 @@ def main():
             sparks[sym] = [round(c, 2) for c in closes[-126:][::2]]
         except Exception as e:
             print('⚠️', sym, type(e).__name__, str(e)[:120])
-    cands.sort(key=lambda p: -p['score'])
+    cands.sort(key=lambda p: (-p['pop'], -p['score']))      # بیشترین احتمال سود اول
     slots = max(0, min(rules['max_positions'] - len(state['open']), rules['max_new_per_day']))
     new = cands[:slots]
     for p in cands[slots:]:
-        reject(p['underlying'], p['strategy'], 'امتیاز کمتر از موقعیت‌های برتر امروز بود')
+        reject(p['underlying'], p['strategy'], 'احتمال سود کمتر از موقعیت‌های برتر امروز بود')
     state['open'] += new
     for p in new:
         state['signals'].append({'date': str(today), 'underlying': p['underlying'], 'strategy': p['strategy'], 'why': p['why'],

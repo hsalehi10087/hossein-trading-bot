@@ -8,6 +8,7 @@ import html
 import json
 import pathlib
 import re
+import struct
 import sys
 
 FA = str.maketrans('0123456789.,', '۰۱۲۳۴۵۶۷۸۹٫٬')
@@ -213,10 +214,15 @@ def render(r, font_dir, out):
     page.write_text(build(r, font_dir), encoding='utf-8')
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=2, java_script_enabled=False)
-        pg.goto(page.as_uri(), wait_until='load')
-        pg.wait_for_timeout(800)
-        pg.screenshot(path=str(out), full_page=True)
+        for scale in (2, 1.5, 1.2):                   # تلگرام: مجموع طول و عرض عکس ≤ ۱۰۰۰۰ پیکسل
+            pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=scale, java_script_enabled=False)
+            pg.goto(page.as_uri(), wait_until='load')
+            pg.wait_for_timeout(800)
+            pg.screenshot(path=str(out), full_page=True)
+            pg.close()
+            w, h = struct.unpack('>II', out.read_bytes()[16:24])
+            if w + h <= 9500:
+                break
         b.close()
 
 
