@@ -113,7 +113,7 @@ def card(p):
             + '</div><div class="grid g2">'
             + cell('احتمال سود (تقریبی)', f'{num(p["pop"])}٪')
             + cell('قیمت سربه‌سر', num(p['be'], 2, money=True))
-            + cell('سود به ضرر', f'{num(gain / loss, 2)} به ۱')
+            + cell('سود نسبت به ضرر', f'{num(gain / loss, 2)} برابر')
             + cell('نوسان ضمنی', iv)
             + f'</div><div class="when {side}">{when.format(a=strike(p["strike_a"]))}</div>'
             f'<div class="row2">{spark(p)}<div class="notes">{notes}<small>نمودار ۶ ماهه · خط زرد: قیمت اعمال</small></div></div></div>')
@@ -129,8 +129,11 @@ def build(r, font_dir):
         f'{num(r["signals"])} نماد روند مناسب داشتند.</div>')
     body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}'
     if r.get('rejected'):
+        rej = sorted(r['rejected'], key=lambda c: 'نقدشونده' in c['reason'])   # قرارداد نقدشونده‌نیافتن آخر
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
-                       for c in r['rejected'])
+                       for c in rej[:8])
+        if len(rej) > 8:
+            rows += f'<tr><td colspan="3" class="why2">و {num(len(rej) - 8)} مورد دیگر (بیشتر: قرارداد نقدشونده نبود)</td></tr>'
         body += f'<h2 class="c2">🟠 نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
     if r['closed']:
         rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
