@@ -1,11 +1,11 @@
-"""ارزیابی هفتگی عملکرد همه‌ی ربات‌های سبد معاملاتی.
+"""ارزیابی عملکرد همه‌ی ربات‌های سبد معاملاتی (گزارش تصویری روزانه).
 
-هر یکشنبه اجرا می‌شود:
+هر روز اجرا می‌شود:
   ۱. ارزش کل حساب و موقعیت‌های باز از Alpaca
   ۲. سود/زیان باز هر ربات (از موقعیت‌های Alpaca + state files)
   ۳. فعالیت هفته‌ی گذشته (از log.jsonl هر ربات)
   ۴. رتبه‌بندی و توصیه: ادامه ✅ / بررسی بیشتر ⚠️ / حذف پیشنهادی ❌
-وضعیت در datastore/weekly/log.jsonl؛ ارسال به تلگرام.
+وضعیت در datastore/weekly/log.jsonl؛ ارسال به تلگرام (تصویر با weekly_image.py).
 """
 import datetime as dt
 import json
@@ -193,6 +193,19 @@ def tg(text):
             print('telegram error', e, file=sys.stderr)
 
 
+def send_photo(path, caption):
+    tok = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    chats = [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() and c.strip() != 'none']
+    if not tok or not chats:
+        raise RuntimeError('Telegram secrets are missing')
+    for c in chats:
+        with open(path, 'rb') as f:
+            r = requests.post(f'https://api.telegram.org/bot{tok}/sendPhoto', timeout=60,
+                              data={'chat_id': c, 'caption': caption}, files={'photo': f})
+        if not r.ok:                                  # پیام خطا بدون URL (توکن در آن است)
+            raise RuntimeError(f'Telegram HTTP {r.status_code}: {r.text[:200]}')
+
+
 def star(pct):
     """نشانگر بصری بازدهی."""
     if pct is None:
@@ -345,7 +358,7 @@ def main():
     week_num = today.isocalendar()[1]
 
     lines = [
-        f'📊 <b>گزارش هفتگی ربات‌ها — هفته‌ی {week_num} | {today_str}</b>',
+        f'📊 <b>گزارش ربات‌ها — هفته‌ی {week_num} | {today_str}</b>',
         '',
         f'💰 حساب Alpaca: <b>{equity:,.0f}$</b> (نقد: {cash:,.0f}$)',
         f'📐 سرمایه‌ی تخصیص‌یافته: {total_allocated:,.0f}$ | ارزش فعلی موقعیت‌ها: {total_cur:,.0f}$',
@@ -397,7 +410,7 @@ def main():
         '',
         '━━━ راهنما ━━━',
         '🟢 بازدهی ≥ 3٪ | 🟡 بازدهی 0–3٪ | 🟠 ضرر 0–5٪ | 🔴 ضرر >5٪',
-        f'<i>گزارش خودکار هر یکشنبه | حساب آزمایشی Alpaca</i>',
+        f'<i>گزارش خودکار روزانه | حساب آزمایشی Alpaca</i>',
     ]
 
     msg = '\n'.join(lines)
@@ -421,7 +434,25 @@ def main():
     with open(os.path.join(STORE, 'weekly', 'log.jsonl'), 'a', encoding='utf-8') as f:
         f.write(json.dumps(log_entry, ensure_ascii=False) + '\n')
 
-    if not DRY:
+    # ---- گزارش تصویری (فونت B Titr / B Nazanin)؛ اگر ساخت تصویر خراب شد پیام متنی می‌رود ----
+    REC_KEY = {'🆕': 'new', '⚪': 'idle', '✅': 'ok', '⚠': 'review', '❌': 'bad'}
+    img_bots = []
+    for r in report_rows:
+        rec = recommend(r['upl_pct'], r['days_active'], r['in_position'], r['trades_7d'])
+        img_bots.append({**{k: v for k, v in r.items() if k != 'basis'}, 'rec': REC_KEY.get(rec[0], 'idle'),
+                         'dot': star(r['upl_pct']),
+                         'short': r['name'].split(' ', 1)[1] if ' ' in r['name'] else r['name']})
+    image_report = {'date': today_str, 'week': week_num, 'equity': equity, 'total_upl': total_upl_bots,
+                    'total_allocated': total_allocated, 'bots': img_bots}
+    if DRY:
+        return 0
+    try:
+        import weekly_image
+        out = os.path.join(os.getenv('RUNNER_TEMP', '/tmp'), 'bots_report.png')
+        weekly_image.render(image_report, os.getenv('FONT_DIR', '/tmp/font/package'), out)
+        send_photo(out, f'📊 گزارش ربات‌ها — هفته‌ی {week_num}')
+    except Exception as e:
+        print('image report failed, sending text:', type(e).__name__, str(e)[:200], file=sys.stderr)
         tg(msg)
     return 0
 
