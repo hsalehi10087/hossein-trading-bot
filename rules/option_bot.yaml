@@ -2,8 +2,8 @@ version: 1
 stage: paper_sim            # دفتر آزمایشی با قیمت واقعی بازار؛ هنوز سفارشی به Alpaca فرستاده نمی‌شود
 capital_usd: 10000
 risk_per_trade_usd: 500     # بیشترین ضرر هر معامله (همه‌ی استراتژی‌ها ریسک‌محدودند)
-max_positions: 6
-max_new_per_day: 3
+max_positions: 15
+max_new_per_day: 8
 universe: [SPY, QQQ, IWM, DIA, XLF, XLE, XLK, XLV, XLY, XLP, XLI, XLU, XLB, XBI, SMH, GLD, SLV, TLT, HYG, EEM, EFA, AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, JPM, NFLX, COST, BAC, WMT, V, MA, UNH, LLY, XOM, CVX, HD, KO, PEP, DIS, CRM, ORCL, ADBE, INTC, MU, PLTR, COIN]
 min_dte: 28
 max_dte: 45
@@ -20,3 +20,7 @@ debit_take_profit: 0.60
 debit_stop: 0.50
 earnings_filter: true     # اگر گزارش سود شرکت تا سررسید می‌آید، وارد نشو
 fundamental_filter: true   # برای موقعیت‌های صعودی روی سهام: رشد فروش و حاشیه سود باید مثبت باشد
+dynamic_universe: true      # همه‌ی سهام و ETFهای آپشن‌دار آمریکا (فهرست بالا فقط پشتیبان است)
+min_price: 10               # سهم زیر ۱۰ دلار بررسی نشود
+min_iex_dollar_volume: 1500000   # میانگین ۲۰ روزه‌ی ارزش معاملات (فقط بورس IEX، حدود ۲ تا ۳٪ کل) برای نقدشوندگی آپشن
+time_budget_min: 28         # بیشترین زمان بررسی قراردادها؛ بعد از آن بقیه‌ی نمادها بررسی نمی‌شوند

@@ -124,10 +124,12 @@ def pl(v):
 
 
 def build(r, font_dir):
+    cov = (f'<div class="foot2">{num(r["scanned"])} نماد بررسی شد · {num(r["signals"])} نماد روند مناسب داشتند · '
+           f'قرارداد {num(r.get("checked", 0))} نماد بررسی شد'
+           + (f' · {num(r["unchecked"])} نماد به خاطر کمبود وقت بررسی نشد' if r.get('unchecked') else '') + '</div>')
     new = ''.join(card(p) for p in r['new']) or (
-        f'<div class="box">امروز موقعیت تازه‌ای نداریم. {num(r["scanned"])} نماد بررسی شد و '
-        f'{num(r["signals"])} نماد روند مناسب داشتند.</div>')
-    body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}'
+        '<div class="box">امروز موقعیت تازه‌ای نداریم.</div>')
+    body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}{cov}'
     if r.get('rejected'):
         rej = sorted(r['rejected'], key=lambda c: 'نقدشونده' in c['reason'])   # قرارداد نقدشونده‌نیافتن آخر
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
