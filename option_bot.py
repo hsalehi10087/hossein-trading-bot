@@ -113,7 +113,7 @@ def build_spread(strategy, chain, today, rules):
             continue
         dte = (o['expiry'] - today).days
         if rules['min_dte'] <= dte <= rules['max_dte']:
-            rows.append((o, abs(float(d)), mid(sn['latestQuote']), occ, dte))
+            rows.append((o, abs(float(d)), mid(sn['latestQuote']), occ, dte, sn.get('impliedVolatility')))
     if not rows:
         return None
     exp = min({r[0]['expiry'] for r in rows}, key=lambda e: abs((e - today).days - 36))
@@ -131,6 +131,16 @@ def build_spread(strategy, chain, today, rules):
         b = min(cand, key=lambda r: abs(abs(r[0]['strike'] - a[0]['strike']) - width_t))
     else:                                             # پای فروخته‌شده دورتر برای کاهش هزینه
         b = near(b_t)
+        cap = rules['risk_per_trade_usd'] / 100
+        far = (lambda r: r[0]['strike'] > a[0]['strike']) if kind == 'C' else (lambda r: r[0]['strike'] < a[0]['strike'])
+
+        def fits(r):
+            w, n = abs(r[0]['strike'] - a[0]['strike']), a[2] - r[2]
+            return far(r) and w > 0 and 0 < n <= cap and n <= rules['debit_max_frac'] * w
+        if not fits(b):                               # گران بود: باریک‌ترین اسپردی که در سقف ریسک جا شود
+            alt = sorted([r for r in rows if fits(r)], key=lambda r: -abs(r[0]['strike'] - a[0]['strike']))
+            if alt:
+                b = alt[0]
         if b[0]['strike'] == a[0]['strike']:
             return None
     width = abs(a[0]['strike'] - b[0]['strike'])
@@ -146,7 +156,14 @@ def build_spread(strategy, chain, today, rules):
         if net <= 0 or net > rules['debit_max_frac'] * width or (kind == 'P') != (a[0]['strike'] > b[0]['strike']):
             return None
         max_loss, max_gain = net, width - net
-    return {'strategy': strategy, 'expiry': str(exp), 'dte': a[4], 'kind': kind, 'width': round(width, 2),
+    ka, kb = a[0]['strike'], b[0]['strike']
+    be = ka - net if kind == 'P' else ka + net        # قیمت سربه‌سر سهم در سررسید
+    d_be = min(max(a[1] + (b[1] - a[1]) * (be - ka) / (kb - ka), 0.0), 1.0)   # احتمال تقریبی رسیدن به سربه‌سر (از دلتا)
+    pop = (1 - d_be) if credit else d_be
+    score = (pop * max_gain - (1 - pop) * max_loss) / max_loss
+    atm = min(rows, key=lambda r: abs(r[1] - 0.5))[5]
+    return {'strategy': strategy, 'expiry': str(exp), 'be': round(be, 2), 'pop': round(pop * 100), 'delta_b': round(b[1], 2),
+            'score': round(score, 3), 'iv_atm': atm, 'dte': a[4], 'kind': kind, 'width': round(width, 2),
             'leg_a': a[3], 'leg_b': b[3], 'sell_a': credit, 'entry_net': round(net, 3),
             'max_loss': round(max_loss, 3), 'max_gain': round(max_gain, 3), 'delta_a': round(a[1], 2)}
 
@@ -254,13 +271,71 @@ def market_open():
     return bool(r.json()['is_open'])
 
 
-def summary(state):
-    cl = state['closed']
-    if not cl:
+FH = 'https://finnhub.io/api/v1'
+
+
+def fh(path, **params):
+    key = os.getenv('FINNHUB_KEY', '')
+    if not key:
         return None
+    try:
+        r = requests.get(FH + path, params={**params, 'token': key}, timeout=20)
+        r.raise_for_status()
+        return r.json()
+    except Exception as e:                            # آدرس (و توکن) چاپ نشود
+        print('finnhub', path, type(e).__name__)
+        return None
+
+
+def next_earnings(sym, today, until):
+    """تاریخ نزدیک‌ترین گزارش سود تا سررسید؛ None = ندارد؛ 'n/a' = نتوانستیم بفهمیم."""
+    js = fh('/calendar/earnings', **{'from': str(today), 'to': str(until), 'symbol': sym})
+    if js is None:
+        return 'n/a'
+    ds = sorted(e['date'] for e in (js.get('earningsCalendar') or []) if e.get('date'))
+    return ds[0] if ds else None
+
+
+def fundamentals(sym):
+    """(قبول؟, توضیح). ETF یا داده‌ی ناموجود: قبول بدون توضیح."""
+    m = ((fh('/stock/metric', symbol=sym, metric='all') or {}).get('metric')) or {}
+    g, mg = m.get('revenueGrowthTTMYoy'), m.get('netProfitMarginTTM')
+    if g is None or mg is None:
+        return True, None
+    txt = f'رشد فروش {fa(round(g))}٪ و حاشیه سود {fa(round(mg))}٪'
+    return (g > 0 and mg > 0), txt
+
+
+def iv_rank(state, sym, today, iv):
+    if iv is None:
+        return None
+    h = state.setdefault('iv_hist', {}).setdefault(sym, [])
+    if not h or h[-1][0] != str(today):
+        h.append([str(today), round(float(iv), 4)])
+        del h[:-252]
+    vals = [v for _, v in h]
+    if len(vals) < 20 or max(vals) == min(vals):
+        return None
+    return round((float(iv) - min(vals)) / (max(vals) - min(vals)) * 100)
+
+
+def spy_since(start):
+    try:
+        js = get('/v2/stocks/bars', symbols='SPY', timeframe='1Day', start=start, limit=1000, feed='iex', adjustment='split')
+        bars = (js.get('bars') or {}).get('SPY', [])
+        return round((float(bars[-1]['c']) / float(bars[0]['c']) - 1) * 100, 1) if len(bars) >= 2 else None
+    except Exception:
+        return None
+
+
+def scorecard(state, rules, older, today):
+    cl = state['closed']
     pl = [c['pnl_usd'] for c in cl]
-    return {'n': len(cl), 'win': sum(p > 0 for p in pl) / len(cl) * 100, 'pnl': sum(pl),
-            'risk': sum(c['risk_usd'] for c in cl)}
+    pnl = sum(pl)
+    return {'n': len(cl), 'win': round(sum(x > 0 for x in pl) / len(cl) * 100) if cl else None, 'pnl': round(pnl, 1),
+            'pnl_pct': round(pnl / rules['capital_usd'] * 100, 2), 'open_n': len(older),
+            'open_pnl': round(sum(p['pnl_usd'] or 0 for p in older), 1),
+            'spy': spy_since(state['started']), 'days': (today - dt.date.fromisoformat(state['started'])).days}
 
 
 def main():
@@ -294,12 +369,13 @@ def main():
             keep.append(p)
     state['open'] = keep
 
-    # ۲) سیگنال‌های تازه
-    new, rejected, scanned, found = [], [], 0, 0
+    # ۲) نامزدها: همه‌ی فهرست بررسی می‌شود، بعد بهترین‌ها (امتیاز ارزش مورد انتظار) انتخاب می‌شوند
     held = {p['underlying'] for p in state['open']}
+    cands, rejected, sparks, scanned, found = [], [], {}, 0, 0
+
+    def reject(sym, strat, why):
+        rejected.append({'underlying': sym, 'strategy': strat, 'reason': why})
     for sym in rules['universe']:
-        if len(state['open']) + len(new) >= rules['max_positions'] or len(new) >= rules['max_new_per_day']:
-            break
         if sym in held:
             continue
         try:
@@ -313,31 +389,51 @@ def main():
             chain = option_chain(sym, kind, today, rules)
             sp = build_spread(strat, chain, today, rules)
             if not sp:
-                rejected.append({'underlying': sym, 'strategy': strat,
-                                 'reason': reject_reason(strat, chain, today, rules)})
+                reject(sym, strat, reject_reason(strat, chain, today, rules))
                 continue
+            expiry = dt.date.fromisoformat(sp['expiry'])
+            if rules.get('earnings_filter'):
+                e = next_earnings(sym, today, expiry)
+                if e not in (None, 'n/a'):
+                    reject(sym, strat, f'گزارش سود شرکت {option_image.jalali_plain(e)} قبل از سررسید است')
+                    continue
+                sp['earn'] = 'none' if e is None else 'n/a'
+            fund = None
+            if rules.get('fundamental_filter') and strat in ('bull_put_credit', 'bull_call_debit'):
+                ok, fund = fundamentals(sym)
+                if not ok:
+                    reject(sym, strat, 'بنیادی ضعیف: ' + fund)
+                    continue
+            qty = qty_for(sp, rules)
+            if qty < 1:
+                reject(sym, strat, f"ضرر احتمالی هر قرارداد {fa(round(sp['max_loss'] * 100))}$ بیشتر از سقف {fa(rules['risk_per_trade_usd'])}$")
+                continue
+            cands.append({**sp, 'underlying': sym, 'qty': qty, 'date_in': str(today), 'why': why, 'price': closes[-1],
+                          'strike_a': parse_occ(sp['leg_a'])['strike'], 'strike_b': parse_occ(sp['leg_b'])['strike'],
+                          'iv_rank': iv_rank(state, sym, today, sp.get('iv_atm')), 'fund': fund})
+            sparks[sym] = [round(c, 2) for c in closes[-126:][::2]]
         except Exception as e:
-            print('⚠️', sym, e)
-            continue
-        qty = qty_for(sp, rules)
-        if qty < 1:
-            rejected.append({'underlying': sym, 'strategy': strat,
-                             'reason': f"ضرر احتمالی هر قرارداد {fa(round(sp['max_loss'] * 100))}$ بیشتر از سقف {fa(rules['risk_per_trade_usd'])}$"})
-            continue
-        pos = {**sp, 'underlying': sym, 'qty': qty, 'date_in': str(today), 'why': why, 'price': closes[-1],
-               'strike_a': parse_occ(sp['leg_a'])['strike'], 'strike_b': parse_occ(sp['leg_b'])['strike']}
-        new.append(pos)
-        state['signals'].append({'date': str(today), 'underlying': sym, 'strategy': strat, 'why': why,
-                                 'legs': f"{sp['leg_a']} / {sp['leg_b']}", 'net': sp['entry_net']})
+            print('⚠️', sym, type(e).__name__, str(e)[:120])
+    cands.sort(key=lambda p: -p['score'])
+    slots = max(0, min(rules['max_positions'] - len(state['open']), rules['max_new_per_day']))
+    new = cands[:slots]
+    for p in cands[slots:]:
+        reject(p['underlying'], p['strategy'], 'امتیاز کمتر از موقعیت‌های برتر امروز بود')
     state['open'] += new
+    for p in new:
+        state['signals'].append({'date': str(today), 'underlying': p['underlying'], 'strategy': p['strategy'], 'why': p['why'],
+                                 'legs': f"{p['leg_a']} / {p['leg_b']}", 'net': p['entry_net'], 'pop': p['pop']})
 
     # ۳) گزارش تصویری
     new_syms = {p['underlying'] for p in new}
     older = [{**p, 'pnl_usd': None if p.get('last_val') is None else
               round(pnl_per_share(p, p['last_val']) * 100 * p['qty'], 1)}
              for p in state['open'] if p['underlying'] not in new_syms]
-    report = {'date': str(today), 'scanned': scanned, 'signals': found, 'new': new, 'rejected': rejected, 'closed': closed_today,
-              'open': older, 'summary': summary(state)}
+    week = [c for c in state['closed'] if (today - dt.date.fromisoformat(c['date_out'])).days < 7]
+    report = {'date': str(today), 'scanned': scanned, 'signals': found,
+              'new': [{**p, 'spark': sparks.get(p['underlying'])} for p in new],
+              'rejected': rejected, 'closed': closed_today, 'open': older,
+              'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week}
     print('REPORT ' + json.dumps(report, ensure_ascii=False))
     if not scanned:
         raise RuntimeError('option_bot: no price data for any symbol')

@@ -43,8 +43,18 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SEND: ${{ github.event.inputs.send }}
+          FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
         run: |
           echo "::add-mask::$TELEGRAM_BOT_TOKEN"
           python3 option_bot.py
       - if: success()
         run: scripts/datastore.sh push "🎯 option bot $(date -u +%F)"
+      - name: Alert on failure
+        if: failure() && github.event.inputs.send == 'yes'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=⚠️ ربات آپشن آمریکا امروز خطا داد؛ ممکن است گزارش امروز نیامده باشد."
