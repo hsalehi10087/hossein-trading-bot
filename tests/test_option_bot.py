@@ -59,3 +59,23 @@ def test_exits_credit_and_debit():
     near = {**d, 'expiry': str(T + dt.timedelta(days=5))}
     assert 'سررسید' in O.exit_reason(near, 2.0, T, R)
     assert O.pnl_per_share(c, 0.5) == 0.5 and O.pnl_per_share(d, 3.0) == 1.0
+
+
+def test_pop_breakeven_and_narrow_debit():
+    exp = T + dt.timedelta(days=36)
+    ds = exp.strftime('%y%m%d')
+    chain = {f'XYZ{ds}P00095000': snap(1.9, 2.0, -0.27), f'XYZ{ds}P00092000': snap(0.8, 0.9, -0.15)}
+    sp = O.build_spread('bull_put_credit', chain, T, R)
+    assert sp and abs(sp['be'] - (95 - 1.1)) < 1e-6 and 0 < sp['pop'] < 100 and sp['score'] is not None
+    # بدهکار گران: دورترین پا گران است، باید باریک‌تر شود تا در سقف ریسک جا شود
+    c = {f'XYZ{ds}C00100000': snap(9.9, 10.1, 0.60), f'XYZ{ds}C00105000': snap(6.9, 7.1, 0.30),
+         f'XYZ{ds}C00130000': snap(0.9, 1.1, 0.05), f'XYZ{ds}C00112000': snap(4.9, 5.1, 0.45)}
+    d = O.build_spread('bull_call_debit', c, T, R)
+    assert d is None or d['max_loss'] * 100 <= R['risk_per_trade_usd']
+
+
+def test_scorecard_empty():
+    st = {'closed': [], 'started': str(T)}
+    O.spy_since = lambda s: None
+    s = O.scorecard(st, R, [], T)
+    assert s['n'] == 0 and s['win'] is None and s['pnl'] == 0

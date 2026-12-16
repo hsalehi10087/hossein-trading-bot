@@ -7,6 +7,7 @@ import datetime as dt
 import html
 import json
 import pathlib
+import re
 import sys
 
 FA = str.maketrans('0123456789.,', '۰۱۲۳۴۵۶۷۸۹٫٬')
@@ -32,6 +33,10 @@ def num(v, d=0, sign=False, money=False):
 
 def strike(v):
     return num(v, 0 if v == int(v) else 1)
+
+
+def jalali_plain(iso):
+    return re.sub('<[^>]+>', '', jalali(iso))
 
 
 def jalali(iso):
@@ -66,6 +71,21 @@ def legs(p):
             f'<span>{b}: {what} {strike(p["strike_b"])}</span></div>')
 
 
+def spark(p):
+    pts = p.get('spark') or []
+    if len(pts) < 2:
+        return ''
+    lo, hi = min(pts + [p['strike_a']]), max(pts + [p['strike_a']])
+    w, h = 300, 56
+
+    def y(v):
+        return h - 4 - (v - lo) / ((hi - lo) or 1) * (h - 8)
+    line = ' '.join(f'{i * w / (len(pts) - 1):.1f},{y(v):.1f}' for i, v in enumerate(pts))
+    ya = y(p['strike_a'])
+    return (f'<svg class="sp" viewBox="0 0 {w} {h}" width="{w}" height="{h}"><line x1="0" x2="{w}" y1="{ya:.1f}" y2="{ya:.1f}" '
+            f'stroke="#ffd166" stroke-dasharray="5 4"/><polyline points="{line}" fill="none" stroke="#4fd1ff" stroke-width="2.5"/></svg>')
+
+
 def card(p):
     title, side, when = KIND[p['strategy']]
     gain, loss = p['max_gain'] * 100 * p['qty'], p['max_loss'] * 100 * p['qty']
@@ -73,6 +93,15 @@ def card(p):
     def cell(label, value):
         return f'<div><small>{label}</small><b>{value}</b></div>'
 
+    iv = (f'رتبه {num(p["iv_rank"])}٪' if p.get('iv_rank') is not None
+          else (f'{num((p["iv_atm"] or 0) * 100)}٪' if p.get('iv_atm') else '—'))
+    notes = ''
+    if p.get('earn') == 'none':
+        notes += '<span class="ok">✓ گزارش سود تا سررسید ندارد</span> '
+    elif p.get('earn') == 'n/a':
+        notes += '<span class="warn">⚠ تاریخ گزارش سود نامشخص</span> '
+    if p.get('fund'):
+        notes += f'<span class="ok">✓ بنیادی: {p["fund"]}</span>'
     return (f'<div class="card {side}"><div class="top"><span class="sym">{sym(p["underlying"])}</span>'
             f'<span class="tag">{title}</span></div>'
             f'<div class="why">{WHY[p["strategy"]]} قیمت سهم: {num(p["price"], 2, money=True)}</div>{legs(p)}'
@@ -81,7 +110,13 @@ def card(p):
             + cell('تعداد قرارداد', num(p['qty']))
             + cell('بیشترین سود', f'<span class="g">{num(gain, money=True)}</span>')
             + cell('بیشترین ضرر', f'<span class="r">{num(loss, money=True)}</span>')
-            + f'</div><div class="when {side}">{when.format(a=strike(p["strike_a"]))}</div></div>')
+            + '</div><div class="grid g2">'
+            + cell('احتمال سود (تقریبی)', f'{num(p["pop"])}٪')
+            + cell('قیمت سربه‌سر', num(p['be'], 2, money=True))
+            + cell('سود به ضرر', f'{num(gain / loss, 2)} به ۱')
+            + cell('نوسان ضمنی', iv)
+            + f'</div><div class="when {side}">{when.format(a=strike(p["strike_a"]))}</div>'
+            f'<div class="row2">{spark(p)}<div class="notes">{notes}<small>نمودار ۶ ماهه · خط زرد: قیمت اعمال</small></div></div></div>')
 
 
 def pl(v):
@@ -105,10 +140,22 @@ def build(r, font_dir):
         rows = ''.join(f'<tr><td>{sym(p["underlying"])}</td><td>{KIND[p["strategy"]][0]}</td><td>{jalali(p["date_in"])}</td>'
                        f'<td>{pl(p["pnl_usd"]) if p["pnl_usd"] is not None else "بدون قیمت"}</td></tr>' for p in r['open'])
         body += f'<h2 class="c4">📂 موقعیت‌های باز قبلی</h2><table><tr><th>سهم</th><th>نوع</th><th>تاریخ ورود</th><th>سود/زیان</th></tr>{rows}</table>'
-    s = r.get('summary')
-    if s:
-        body += (f'<h2 class="c5">📊 کارنامه تا امروز</h2><div class="box">{num(s["n"])} معامله بسته شده · '
-                 f'{num(s["win"])}٪ سودده · جمع سود/زیان {pl(s["pnl"])}</div>')
+    s = r['summary']
+    if r.get('friday') and r.get('week'):
+        rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
+                       f'<td>{REASON.get(c["reason"], c["reason"])}</td><td>{pl(c["pnl_usd"])}</td></tr>' for c in r['week'])
+        body += f'<h2 class="c4">📅 معاملات بسته‌شده‌ی این هفته</h2><table><tr><th>سهم</th><th>نوع</th><th>دلیل</th><th>سود/زیان</th></tr>{rows}</table>'
+
+    def cell(label, value):
+        return f'<div><small>{label}</small><b>{value}</b></div>'
+    win = f'{num(s["win"])}٪' if s['win'] is not None else '—'
+    spy = pl(s['spy']).replace('$', '٪') if s['spy'] is not None else '—'
+    small = ('<div class="warn">تعداد معامله هنوز کم است؛ نتیجه قابل اتکا نیست.</div>' if s['n'] < 10 else '')
+    body += ('<h2 class="c5">📊 کارنامه از شروع</h2><div class="box"><div class="grid">'
+             + cell('معامله بسته', num(s['n'])) + cell('درصد سودده', win)
+             + cell('سود/زیان بسته', f'{pl(s["pnl"])}<br><small>{num(s["pnl_pct"], 2)}٪ سرمایه</small>')
+             + cell('باز (فعلی)', f'{pl(s["open_pnl"])}<br><small>{num(s["open_n"])} موقعیت</small>')
+             + f'</div><div class="foot2">SPY از شروع ({num(s["days"])} روز): {spy}</div>{small}</div>')
     font = pathlib.Path(font_dir).resolve().as_uri()
     return f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
 @font-face{{font-family:T;src:url({font}/Titr.bold.ttf)}}
@@ -142,11 +189,14 @@ tr:nth-child(odd) td{{background:#26335c}}
 .chip{{display:inline-block;border-radius:10px;padding:0 12px;color:#10131f;font-weight:700}}
 td.up{{color:#6dffae}} td.down{{color:#ff9bb3}} td.why2{{color:#ffe08a}}
 .legs span:first-child{{background:#5b2a86}} .legs span:last-child{{background:#14608a}}
-.foot{{color:#dbe6ff}} .foot b{{color:#ffd166}}
+.grid.g2{{margin-top:6px}} .row2{{display:flex;align-items:center;gap:12px;margin-top:8px;direction:ltr}}
+.row2 .notes{{direction:rtl;flex:1;font-size:21px}} .notes small{{display:block}} .ok{{color:#6dffae}} .warn{{color:#ffd166;font-size:22px}}
+.foot2{{margin-top:6px;color:#dbe6ff}} .foot{{color:#dbe6ff}} .foot b{{color:#ffd166}}
 </style><body><header><h1>🎯 موقعیت‌های آپشن آمریکا</h1>
 <div class="sub">{jalali(r['date'])} · دفتر آزمایشی، سفارش واقعی ثبت نشده است</div></header>
 {body}
 <h2 class="c6">💡 راهنما</h2><div class="box foot"><b>اسپرد:</b> خرید و فروش هم‌زمان دو قرارداد تا بیشترین ضرر از قبل معلوم باشد.<br>
+<b>احتمال سود:</b> تخمین از دلتای قرارداد‌ها، نه تضمین.<br>
 <b>خروج:</b> با سود یا ضرر تعیین‌شده، یا یک هفته مانده به سررسید.<br>
 <b>هشدار:</b> این روش هنوز سودده بودنش ثابت نشده و توصیه‌ی خرید نیست.</div></body></html>"""
 
