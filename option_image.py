@@ -134,8 +134,8 @@ def build(r, font_dir):
         rej = sorted(r['rejected'], key=lambda c: 'نقدشونده' in c['reason'])   # قرارداد نقدشونده‌نیافتن آخر
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
                        for c in rej[:8])
-        if len(rej) > 8:
-            rows += f'<tr><td colspan="3" class="why2">و {num(len(rej) - 8)} مورد دیگر (بیشتر: قرارداد نقدشونده نبود)</td></tr>'
+        if r.get('rejected_total', len(rej)) > 8:
+            rows += f'<tr><td colspan="3" class="why2">و {num(r.get("rejected_total", len(rej)) - 8)} مورد دیگر (بیشتر: قرارداد نقدشونده نبود)</td></tr>'
         body += f'<h2 class="c2">🟠 نزدیک بودند، ولی رد شدند</h2><table><tr><th>سهم</th><th>نوع</th><th>چرا</th></tr>{rows}</table>'
     if r['closed']:
         rows = ''.join(f'<tr><td>{sym(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'

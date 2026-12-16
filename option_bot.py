@@ -162,6 +162,8 @@ def build_spread(strategy, chain, today, rules):
     be = ka - net if kind == 'P' else ka + net        # قیمت سربه‌سر سهم در سررسید
     d_be = min(max(a[1] + (b[1] - a[1]) * (be - ka) / (kb - ka), 0.0), 1.0)   # احتمال تقریبی رسیدن به سربه‌سر (از دلتا)
     pop = (1 - d_be) if credit else d_be
+    if max_loss <= 0 or max_gain <= 0:
+        return None
     score = (pop * max_gain - (1 - pop) * max_loss) / max_loss
     atm = min(rows, key=lambda r: abs(r[1] - 0.5))[5]
     return {'strategy': strategy, 'expiry': str(exp), 'be': round(be, 2), 'pop': round(pop * 100), 'delta_b': round(b[1], 2),
@@ -493,9 +495,10 @@ def main():
     week = [c for c in state['closed'] if (today - dt.date.fromisoformat(c['date_out'])).days < 7]
     report = {'date': str(today), 'scanned': scanned, 'signals': found, 'checked': checked, 'unchecked': unchecked,
               'new': [{**p, 'spark': sparks.get(p['underlying'])} for p in new],
-              'rejected': rejected, 'closed': closed_today, 'open': older,
+              'rejected': rejected[:30], 'rejected_total': len(rejected), 'closed': closed_today, 'open': older,
               'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week}
-    print('REPORT ' + json.dumps(report, ensure_ascii=False))
+    print('REPORT ' + json.dumps({k: v for k, v in report.items() if k not in ('new', 'rejected')}, ensure_ascii=False))
+    print('NEW ' + json.dumps([{k: p[k] for k in ('underlying', 'strategy', 'pop', 'score', 'qty', 'earn', 'fund')} for p in new], ensure_ascii=False))
     if not scanned:
         raise RuntimeError('option_bot: no price data for any symbol')
     out = os.getenv('IMAGE_OUT', '/tmp/option.png')
