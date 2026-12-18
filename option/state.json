@@ -1,35 +1,6 @@
 {
  "open": [
   {
-   "strategy": "bull_put_credit",
-   "expiry": "2027-01-15",
-   "be": 50.76,
-   "pop": 80,
-   "delta_b": 0.16,
-   "score": 0.065,
-   "iv_atm": 0.4855,
-   "dte": 29,
-   "kind": "P",
-   "width": 1.0,
-   "leg_a": "BUG270115P00051000",
-   "leg_b": "BUG270115P00050000",
-   "sell_a": true,
-   "entry_net": 0.245,
-   "max_loss": 0.755,
-   "max_gain": 0.245,
-   "delta_a": 0.21,
-   "earn": "none",
-   "underlying": "BUG",
-   "qty": 6,
-   "date_in": "2026-12-17",
-   "why": "روند صعودی و اصلاح کوتاه؛ فروش پوت دورتر از قیمت برای دریافت پریمیوم — قیمت 56.18، میانگین۵۰ 49.16، میانگین۲۰۰ 38.80، RSI 64، ۲۰روزه +20.8٪",
-   "price": 56.18,
-   "strike_a": 51.0,
-   "strike_b": 50.0,
-   "iv_rank": null,
-   "fund": null
-  },
-  {
    "strategy": "bear_call_credit",
    "expiry": "2027-01-22",
    "be": 14.19,
@@ -56,7 +27,8 @@
    "strike_a": 14.0,
    "strike_b": 14.5,
    "iv_rank": null,
-   "fund": null
+   "fund": null,
+   "last_val": 0.205
   },
   {
    "strategy": "bear_call_credit",
@@ -85,7 +57,8 @@
    "strike_a": 57.5,
    "strike_b": 58.5,
    "iv_rank": null,
-   "fund": null
+   "fund": null,
+   "last_val": 0.235
   },
   {
    "strategy": "bear_call_credit",
@@ -114,7 +87,8 @@
    "strike_a": 295.0,
    "strike_b": 300.0,
    "iv_rank": null,
-   "fund": null
+   "fund": null,
+   "last_val": 1.275
   },
   {
    "strategy": "bear_call_credit",
@@ -143,7 +117,8 @@
    "strike_a": 150.0,
    "strike_b": 155.0,
    "iv_rank": null,
-   "fund": null
+   "fund": null,
+   "last_val": 0.945
   },
   {
    "strategy": "bull_put_credit",
@@ -172,7 +147,8 @@
    "strike_a": 245.0,
    "strike_b": 240.0,
    "iv_rank": null,
-   "fund": "رشد فروش ۱۵٪ و حاشیه سود ۱۷٪"
+   "fund": "رشد فروش ۱۵٪ و حاشیه سود ۱۷٪",
+   "last_val": 0.835
   },
   {
    "strategy": "bear_put_debit",
@@ -201,7 +177,8 @@
    "strike_a": 97.0,
    "strike_b": 92.0,
    "iv_rank": null,
-   "fund": null
+   "fund": null,
+   "last_val": 2.55
   },
   {
    "strategy": "bear_put_debit",
@@ -230,10 +207,278 @@
    "strike_a": 81.0,
    "strike_b": 78.0,
    "iv_rank": null,
+   "fund": null,
+   "last_val": 1.2
+  },
+  {
+   "strategy": "bull_put_credit",
+   "expiry": "2027-01-22",
+   "be": 453.38,
+   "pop": 73,
+   "delta_b": 0.26,
+   "score": 0.078,
+   "iv_atm": 0.62,
+   "dte": 35,
+   "kind": "P",
+   "width": 5.0,
+   "leg_a": "AMD270122P00455000",
+   "leg_b": "AMD270122P00450000",
+   "sell_a": true,
+   "entry_net": 1.625,
+   "max_loss": 3.375,
+   "max_gain": 1.625,
+   "delta_a": 0.28,
+   "earn": "none",
+   "underlying": "AMD",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند صعودی و اصلاح کوتاه؛ فروش پوت دورتر از قیمت برای دریافت پریمیوم — قیمت 498.63، میانگین۵۰ 493.65، میانگین۲۰۰ 452.24، RSI 61، ۲۰روزه +1.9٪",
+   "price": 498.63,
+   "strike_a": 455.0,
+   "strike_b": 450.0,
+   "iv_rank": null,
+   "fund": "رشد فروش ۴۲٪ و حاشیه سود ۱۷٪"
+  },
+  {
+   "strategy": "bear_call_credit",
+   "expiry": "2027-01-22",
+   "be": 42.35,
+   "pop": 73,
+   "delta_b": 0.2,
+   "score": -0.042,
+   "iv_atm": 0.4667,
+   "dte": 35,
+   "kind": "C",
+   "width": 1.5,
+   "leg_a": "SLV270122C00042000",
+   "leg_b": "SLV270122C00043500",
+   "sell_a": true,
+   "entry_net": 0.35,
+   "max_loss": 1.15,
+   "max_gain": 0.35,
+   "delta_a": 0.29,
+   "earn": "none",
+   "underlying": "SLV",
+   "qty": 4,
+   "date_in": "2026-12-18",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 38.22، میانگین۵۰ 44.43، میانگین۲۰۰ 57.68، RSI 48، ۲۰روزه -3.6٪",
+   "price": 38.22,
+   "strike_a": 42.0,
+   "strike_b": 43.5,
+   "iv_rank": null,
    "fund": null
+  },
+  {
+   "strategy": "bear_call_credit",
+   "expiry": "2027-01-15",
+   "be": 286.17,
+   "pop": 73,
+   "delta_b": 0.19,
+   "score": -0.044,
+   "iv_atm": 0.2176,
+   "dte": 28,
+   "kind": "C",
+   "width": 5.0,
+   "leg_a": "QQQM270115C00285000",
+   "leg_b": "QQQM270115C00290000",
+   "sell_a": true,
+   "entry_net": 1.17,
+   "max_loss": 3.83,
+   "max_gain": 1.17,
+   "delta_a": 0.29,
+   "earn": "none",
+   "underlying": "QQQM",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 275.38، میانگین۵۰ 279.16، میانگین۲۰۰ 282.89، RSI 54، ۲۰روزه +3.7٪",
+   "price": 275.38,
+   "strike_a": 285.0,
+   "strike_b": 290.0,
+   "iv_rank": null,
+   "fund": null
+  },
+  {
+   "strategy": "bear_call_credit",
+   "expiry": "2027-01-15",
+   "be": 101.27,
+   "pop": 68,
+   "delta_b": 0.17,
+   "score": -0.084,
+   "iv_atm": 0.3382,
+   "dte": 28,
+   "kind": "C",
+   "width": 5.0,
+   "leg_a": "LOGI270115C00100000",
+   "leg_b": "LOGI270115C00105000",
+   "sell_a": true,
+   "entry_net": 1.27,
+   "max_loss": 3.73,
+   "max_gain": 1.27,
+   "delta_a": 0.36,
+   "earn": "none",
+   "underlying": "LOGI",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 96.51، میانگین۵۰ 100.04، میانگین۲۰۰ 100.96، RSI 48، ۲۰روزه -3.1٪",
+   "price": 96.51,
+   "strike_a": 100.0,
+   "strike_b": 105.0,
+   "iv_rank": null,
+   "fund": null
+  },
+  {
+   "strategy": "bull_call_debit",
+   "expiry": "2027-01-22",
+   "be": 704.67,
+   "pop": 58,
+   "delta_b": 0.55,
+   "score": 0.239,
+   "iv_atm": 0.3854,
+   "dte": 35,
+   "kind": "C",
+   "width": 10.0,
+   "leg_a": "META270122C00700000",
+   "leg_b": "META270122C00710000",
+   "sell_a": false,
+   "entry_net": 4.675,
+   "max_loss": 4.675,
+   "max_gain": 5.325,
+   "delta_a": 0.6,
+   "earn": "none",
+   "underlying": "META",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 714.03، میانگین۵۰ 649.75، میانگین۲۰۰ 628.07، RSI 70، ۲۰روزه +19.7٪",
+   "price": 714.03,
+   "strike_a": 700.0,
+   "strike_b": 710.0,
+   "iv_rank": null,
+   "fund": "رشد فروش ۲۸٪ و حاشیه سود ۳۱٪"
+  },
+  {
+   "strategy": "bull_call_debit",
+   "expiry": "2027-01-22",
+   "be": 128.97,
+   "pop": 57,
+   "delta_b": 0.51,
+   "score": 0.159,
+   "iv_atm": 0.351,
+   "dte": 35,
+   "kind": "C",
+   "width": 4.0,
+   "leg_a": "CSCO270122C00127000",
+   "leg_b": "CSCO270122C00131000",
+   "sell_a": false,
+   "entry_net": 1.975,
+   "max_loss": 1.975,
+   "max_gain": 2.025,
+   "delta_a": 0.63,
+   "earn": "none",
+   "underlying": "CSCO",
+   "qty": 2,
+   "date_in": "2026-12-18",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 130.31، میانگین۵۰ 106.38، میانگین۲۰۰ 105.57، RSI 87، ۲۰روزه +37.7٪",
+   "price": 130.315,
+   "strike_a": 127.0,
+   "strike_b": 131.0,
+   "iv_rank": null,
+   "fund": "رشد فروش ۱۶٪ و حاشیه سود ۲۲٪"
+  },
+  {
+   "strategy": "bull_call_debit",
+   "expiry": "2027-01-15",
+   "be": 234.7,
+   "pop": 54,
+   "delta_b": 0.48,
+   "score": 0.154,
+   "iv_atm": 0.5558,
+   "dte": 28,
+   "kind": "C",
+   "width": 10.0,
+   "leg_a": "ILMN270115C00230000",
+   "leg_b": "ILMN270115C00240000",
+   "sell_a": false,
+   "entry_net": 4.7,
+   "max_loss": 4.7,
+   "max_gain": 5.3,
+   "delta_a": 0.59,
+   "earn": "none",
+   "underlying": "ILMN",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 234.12، میانگین۵۰ 230.99، میانگین۲۰۰ 189.58، RSI 64، ۲۰روزه +16.7٪",
+   "price": 234.12,
+   "strike_a": 230.0,
+   "strike_b": 240.0,
+   "iv_rank": null,
+   "fund": "رشد فروش ۶٪ و حاشیه سود ۲۰٪"
+  },
+  {
+   "strategy": "bull_call_debit",
+   "expiry": "2027-01-22",
+   "be": 204.97,
+   "pop": 54,
+   "delta_b": 0.47,
+   "score": 0.076,
+   "iv_atm": 0.4607,
+   "dte": 35,
+   "kind": "C",
+   "width": 10.0,
+   "leg_a": "PLTR270122C00200000",
+   "leg_b": "PLTR270122C00210000",
+   "sell_a": false,
+   "entry_net": 4.975,
+   "max_loss": 4.975,
+   "max_gain": 5.025,
+   "delta_a": 0.6,
+   "earn": "none",
+   "underlying": "PLTR",
+   "qty": 1,
+   "date_in": "2026-12-18",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 205.04، میانگین۵۰ 180.58، میانگین۲۰۰ 157.86، RSI 75، ۲۰روزه +33.5٪",
+   "price": 205.04,
+   "strike_a": 200.0,
+   "strike_b": 210.0,
+   "iv_rank": null,
+   "fund": "رشد فروش ۸۷٪ و حاشیه سود ۵۰٪"
   }
  ],
- "closed": [],
+ "closed": [
+  {
+   "strategy": "bull_put_credit",
+   "expiry": "2027-01-15",
+   "be": 50.76,
+   "pop": 80,
+   "delta_b": 0.16,
+   "score": 0.065,
+   "iv_atm": 0.4855,
+   "dte": 29,
+   "kind": "P",
+   "width": 1.0,
+   "leg_a": "BUG270115P00051000",
+   "leg_b": "BUG270115P00050000",
+   "sell_a": true,
+   "entry_net": 0.245,
+   "max_loss": 0.755,
+   "max_gain": 0.245,
+   "delta_a": 0.21,
+   "earn": "none",
+   "underlying": "BUG",
+   "qty": 6,
+   "date_in": "2026-12-17",
+   "why": "روند صعودی و اصلاح کوتاه؛ فروش پوت دورتر از قیمت برای دریافت پریمیوم — قیمت 56.18، میانگین۵۰ 49.16، میانگین۲۰۰ 38.80، RSI 64، ۲۰روزه +20.8٪",
+   "price": 56.18,
+   "strike_a": 51.0,
+   "strike_b": 50.0,
+   "iv_rank": null,
+   "fund": null,
+   "exit": -0.05,
+   "date_out": "2026-12-18",
+   "reason": "سود ۵۰٪ حداکثر",
+   "pnl_usd": 177.0,
+   "risk_usd": 453.0
+  }
+ ],
  "signals": [
   {
    "date": "2026-12-17",
@@ -306,10 +551,82 @@
    "legs": "NOW270122P00081000 / NOW270122P00078000",
    "net": 1.65,
    "pop": 53
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "AMD",
+   "strategy": "bull_put_credit",
+   "why": "روند صعودی و اصلاح کوتاه؛ فروش پوت دورتر از قیمت برای دریافت پریمیوم — قیمت 498.63، میانگین۵۰ 493.65، میانگین۲۰۰ 452.24، RSI 61، ۲۰روزه +1.9٪",
+   "legs": "AMD270122P00455000 / AMD270122P00450000",
+   "net": 1.625,
+   "pop": 73
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "SLV",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 38.22، میانگین۵۰ 44.43، میانگین۲۰۰ 57.68، RSI 48، ۲۰روزه -3.6٪",
+   "legs": "SLV270122C00042000 / SLV270122C00043500",
+   "net": 0.35,
+   "pop": 73
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "QQQM",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 275.38، میانگین۵۰ 279.16، میانگین۲۰۰ 282.89، RSI 54، ۲۰روزه +3.7٪",
+   "legs": "QQQM270115C00285000 / QQQM270115C00290000",
+   "net": 1.17,
+   "pop": 73
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "LOGI",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 96.51، میانگین۵۰ 100.04، میانگین۲۰۰ 100.96، RSI 48، ۲۰روزه -3.1٪",
+   "legs": "LOGI270115C00100000 / LOGI270115C00105000",
+   "net": 1.27,
+   "pop": 68
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "META",
+   "strategy": "bull_call_debit",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 714.03، میانگین۵۰ 649.75، میانگین۲۰۰ 628.07، RSI 70، ۲۰روزه +19.7٪",
+   "legs": "META270122C00700000 / META270122C00710000",
+   "net": 4.675,
+   "pop": 58
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "CSCO",
+   "strategy": "bull_call_debit",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 130.31، میانگین۵۰ 106.38، میانگین۲۰۰ 105.57، RSI 87، ۲۰روزه +37.7٪",
+   "legs": "CSCO270122C00127000 / CSCO270122C00131000",
+   "net": 1.975,
+   "pop": 57
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "ILMN",
+   "strategy": "bull_call_debit",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 234.12، میانگین۵۰ 230.99، میانگین۲۰۰ 189.58، RSI 64، ۲۰روزه +16.7٪",
+   "legs": "ILMN270115C00230000 / ILMN270115C00240000",
+   "net": 4.7,
+   "pop": 54
+  },
+  {
+   "date": "2026-12-18",
+   "underlying": "PLTR",
+   "strategy": "bull_call_debit",
+   "why": "روند صعودی + مومنتوم قوی نزدیک سقف ۲۰روزه — قیمت 205.04، میانگین۵۰ 180.58، میانگین۲۰۰ 157.86، RSI 75، ۲۰روزه +33.5٪",
+   "legs": "PLTR270122C00200000 / PLTR270122C00210000",
+   "net": 4.975,
+   "pop": 54
   }
  ],
  "started": "2026-11-24",
- "last_sent": "2026-12-17",
+ "last_sent": "2026-12-18",
  "iv_hist": {
   "NVDA": [
    [
@@ -375,24 +692,40 @@
    [
     "2026-12-17",
     0.6956
+   ],
+   [
+    "2026-12-18",
+    0.6593
    ]
   ],
   "BUG": [
    [
     "2026-12-17",
     0.4855
+   ],
+   [
+    "2026-12-18",
+    0.4548
    ]
   ],
   "CIBR": [
    [
     "2026-12-17",
     0.3975
+   ],
+   [
+    "2026-12-18",
+    0.3712
    ]
   ],
   "ITB": [
    [
     "2026-12-17",
     0.8782
+   ],
+   [
+    "2026-12-18",
+    0.3132
    ]
   ],
   "TROW": [
@@ -423,6 +756,78 @@
    [
     "2026-12-17",
     0.3731
+   ]
+  ],
+  "META": [
+   [
+    "2026-12-18",
+    0.3854
+   ]
+  ],
+  "AMD": [
+   [
+    "2026-12-18",
+    0.62
+   ]
+  ],
+  "CSCO": [
+   [
+    "2026-12-18",
+    0.351
+   ]
+  ],
+  "PLTR": [
+   [
+    "2026-12-18",
+    0.4607
+   ]
+  ],
+  "ANET": [
+   [
+    "2026-12-18",
+    0.4952
+   ]
+  ],
+  "SLV": [
+   [
+    "2026-12-18",
+    0.4667
+   ]
+  ],
+  "QQQM": [
+   [
+    "2026-12-18",
+    0.2176
+   ]
+  ],
+  "ILMN": [
+   [
+    "2026-12-18",
+    0.5558
+   ]
+  ],
+  "IOT": [
+   [
+    "2026-12-18",
+    0.4974
+   ]
+  ],
+  "HACK": [
+   [
+    "2026-12-18",
+    0.39
+   ]
+  ],
+  "AAP": [
+   [
+    "2026-12-18",
+    0.5123
+   ]
+  ],
+  "LOGI": [
+   [
+    "2026-12-18",
+    0.3382
    ]
   ]
  }
