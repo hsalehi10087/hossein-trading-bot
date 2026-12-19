@@ -309,6 +309,8 @@ def send_photo(path):
     with open(path, 'rb') as f:
         w, h = struct.unpack('>II', f.read(24)[16:24])
     big = w + h > 9500
+    root, ext = os.path.splitext(path)
+    hq = root + '_hq' + ext                           # نسخه‌ی اصلی بدون فشرده‌سازی تلگرام
     for c in chats:
         with open(path, 'rb') as f:
             r = requests.post(f'https://api.telegram.org/bot{tok}/' + ('sendDocument' if big else 'sendPhoto'), timeout=60,
@@ -316,6 +318,13 @@ def send_photo(path):
                               files={'document' if big else 'photo': f})
         if not r.ok:                                  # پیام خطا بدون URL (توکن در آن است)
             raise RuntimeError(f'Telegram HTTP {r.status_code}: {r.text[:200]}')
+        if os.path.exists(hq) and os.path.getsize(hq) < 45_000_000:
+            with open(hq, 'rb') as f:                 # شکست این فایل نباید ثبت دفتر را خراب کند
+                r = requests.post(f'https://api.telegram.org/bot{tok}/sendDocument', timeout=120,
+                                  data={'chat_id': c, 'caption': '🖼 نسخه‌ی با کیفیت بالا (برای بزرگ‌نمایی)'},
+                                  files={'document': ('options_hq.png', f)})
+            if not r.ok:
+                print(f'option_bot: hq document failed HTTP {r.status_code}')
 
 
 def market_open():
@@ -496,7 +505,8 @@ def main():
     report = {'date': str(today), 'scanned': scanned, 'signals': found, 'checked': checked, 'unchecked': unchecked,
               'new': [{**p, 'spark': sparks.get(p['underlying'])} for p in new],
               'rejected': rejected[:30], 'rejected_total': len(rejected), 'closed': closed_today, 'open': older,
-              'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week}
+              'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week,
+              'week_open': older + [{**q, 'pnl_usd': 0.0} for q in new]}
     print('REPORT ' + json.dumps({k: v for k, v in report.items() if k not in ('new', 'rejected')}, ensure_ascii=False))
     print('NEW ' + json.dumps([{k: p[k] for k in ('underlying', 'strategy', 'pop', 'score', 'qty', 'earn', 'fund')} for p in new], ensure_ascii=False))
     if not scanned:

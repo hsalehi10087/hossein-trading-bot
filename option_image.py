@@ -147,10 +147,18 @@ def build(r, font_dir):
                        f'<td>{pl(p["pnl_usd"]) if p["pnl_usd"] is not None else "بدون قیمت"}</td></tr>' for p in r['open'])
         body += f'<h2 class="c4">📂 موقعیت‌های باز قبلی</h2><table><tr><th>سهم</th><th>نوع</th><th>تاریخ ورود</th><th>سود/زیان</th></tr>{rows}</table>'
     s = r['summary']
-    if r.get('friday') and r.get('week'):
+    if r.get('friday') and (r.get('week') or r.get('week_open')):
+        wk = [(c, True) for c in r.get('week', [])] + [(p, False) for p in r.get('week_open', []) if p.get('pnl_usd') is not None]
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td>{KIND[c["strategy"]][0]}</td>'
-                       f'<td>{REASON.get(c["reason"], c["reason"])}</td><td>{pl(c["pnl_usd"])}</td></tr>' for c in r['week'])
-        body += f'<h2 class="c4">📅 معاملات بسته‌شده‌ی این هفته</h2><table><tr><th>سهم</th><th>نوع</th><th>دلیل</th><th>سود/زیان</th></tr>{rows}</table>'
+                       f'<td>{REASON.get(c["reason"], c["reason"]) if done else "هنوز باز است"}</td>'
+                       f'<td>{pl(c["pnl_usd"])}</td><td>{"✅ سود" if c["pnl_usd"] > 0 else ("❌ ضرر" if c["pnl_usd"] < 0 else "➖ صفر")}</td></tr>'
+                       for c, done in sorted(wk, key=lambda t: -t[0]['pnl_usd']))
+        win_n = sum(c['pnl_usd'] > 0 for c, _ in wk)
+        lose_n = sum(c['pnl_usd'] < 0 for c, _ in wk)
+        tot = round(sum(c['pnl_usd'] for c, _ in wk), 1)
+        body += (f'<h2 class="c4">📅 نتیجه‌ی سیگنال‌های این هفته</h2>'
+                 f'<table><tr><th>سهم</th><th>نوع</th><th>وضعیت</th><th>سود/زیان</th><th>نتیجه</th></tr>{rows}</table>'
+                 f'<div class="box foot2">✅ سودده: <b>{num(win_n)}</b> · ❌ زیان‌ده: <b>{num(lose_n)}</b> · جمع (بسته‌شده + باز): {pl(tot)}</div>')
 
     def cell(label, value):
         return f'<div><small>{label}</small><b>{value}</b></div>'
@@ -208,20 +216,27 @@ td.up{{color:#6dffae}} td.down{{color:#ff9bb3}} td.why2{{color:#ffe08a}}
 
 
 def render(r, font_dir, out):
+    """دو فایل می‌سازد: out (پیش‌نمایش تلگرام، مجموع طول و عرض ≤ ۹۵۰۰) و <out>_hq (کیفیت کامل، ضریب ۳)."""
     from playwright.sync_api import sync_playwright
     out = pathlib.Path(out).resolve()
+    hq = out.with_name(out.stem + '_hq' + out.suffix)
     page = out.with_suffix('.html')
     page.write_text(build(r, font_dir), encoding='utf-8')
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for scale in (2, 1.5, 1.2):                   # تلگرام: مجموع طول و عرض عکس ≤ ۱۰۰۰۰ پیکسل
+
+        def shot(scale, path):
             pg = b.new_page(viewport={'width': 760, 'height': 600}, device_scale_factor=scale, java_script_enabled=False)
             pg.goto(page.as_uri(), wait_until='load')
             pg.wait_for_timeout(800)
-            pg.screenshot(path=str(out), full_page=True)
+            pg.screenshot(path=str(path), full_page=True)
             pg.close()
-            w, h = struct.unpack('>II', out.read_bytes()[16:24])
-            if w + h <= 9500:
+            w, h = struct.unpack('>II', path.read_bytes()[16:24])
+            return w + h
+
+        shot(3, hq)                                   # نسخه‌ی با کیفیت بالا (به‌صورت فایل فرستاده می‌شود)
+        for scale in (3, 2.5, 2, 1.5, 1.2):           # تلگرام: مجموع طول و عرض عکس ≤ ۱۰۰۰۰ پیکسل
+            if shot(scale, out) <= 9500:
                 break
         b.close()
 
