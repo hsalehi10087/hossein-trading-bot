@@ -19,4 +19,5 @@ def test_target_qty():
 
 def test_btc_owned_by_its_sleeve():
     R = PC.load()
-    assert PC.owner_of(R, 'BTCUSD') == 'btc_momentum' and PC.owner_of(R, 'BTC/USD') == 'btc_momentum'
+    # btc_prudential حالا صاحب BTC است (btc_momentum و btc_ema_spread غیرفعال شدند)
+    assert PC.owner_of(R, 'BTCUSD') == 'btc_prudential' and PC.owner_of(R, 'BTC/USD') == 'btc_prudential'

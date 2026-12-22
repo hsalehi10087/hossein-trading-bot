@@ -116,6 +116,7 @@ def test_growth_sleeve_budget(tmp_path):
 
 
 def test_profit_streak_required():
+    # min_profit_streak کاهش یافت از ۲ به ۱؛ حالا streak=1 هم پذیرفته می‌شود
     sigs = [sig('ONE', streak=1), sig('NONE', streak=None), sig('TWO', streak=2)]
     plans, skipped = G.plan_entries(T, sigs, G.new_state(), R, {'ONE': 100, 'NONE': 100, 'TWO': 100}, T)
-    assert [p['ticker'] for p in plans] == ['TWO'] and {s['ticker'] for s, _ in skipped} == {'ONE', 'NONE'}
+    assert {p['ticker'] for p in plans} == {'ONE', 'TWO'} and {s['ticker'] for s, _ in skipped} == {'NONE'}
