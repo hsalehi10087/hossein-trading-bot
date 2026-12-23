@@ -21,6 +21,7 @@ def load(path=PORTFOLIO_PATH):
     if errs:
         raise ValueError('invalid portfolio rules: ' + '; '.join(errs))
     r['_dynamic'] = load_dynamic(r)
+    r['_dynamic_occ'] = load_dynamic_occ(r)
     return r
 
 
@@ -36,6 +37,24 @@ def load_dynamic(r, store=None):
         try:
             for sym in json.load(open(os.path.join(store, f), encoding='utf-8')):
                 out.setdefault(str(sym), name)
+        except Exception:
+            pass
+    return out
+
+
+def load_dynamic_occ(r, store=None):
+    """قراردادهای اختیار معامله‌ی پویا: رباتی که occ_file دارد، پاهای باز اسپردهایش را اینجا ثبت می‌کند.
+    خروجی {نماد OCC: ربات}. فایل نبود یا خراب بود = فهرست خالی."""
+    store = store or os.getenv('DATASTORE', os.path.join(ROOT, 'datastore'))
+    out = {}
+    for name, s in r['sleeves'].items():
+        f = s.get('occ_file')
+        if not f:
+            continue
+        try:
+            for sym in json.load(open(os.path.join(store, f), encoding='utf-8')):
+                if OCC.match(str(sym)):
+                    out.setdefault(str(sym), name)
         except Exception:
             pass
     return out
@@ -70,9 +89,10 @@ def validate(r):
         for k in ('capital_usd', 'symbols', 'buys_allowed'):
             if k not in s:
                 errs.append(f'{name}: missing {k}')
-        sf = s.get('symbols_file')
-        if sf is not None and (not isinstance(sf, str) or sf.startswith('/') or '..' in sf or not sf.endswith('.json')):
-            errs.append(f'{name}: symbols_file must be a relative .json path inside the datastore')
+        for key in ('symbols_file', 'occ_file'):
+            sf = s.get(key)
+            if sf is not None and (not isinstance(sf, str) or sf.startswith('/') or '..' in sf or not sf.endswith('.json')):
+                errs.append(f'{name}: {key} must be a relative .json path inside the datastore')
         for sym in s.get('symbols', []):
             if sym == '*':
                 if '*' in owner:
@@ -93,6 +113,8 @@ def validate(r):
 def owner_of(rules, symbol):
     """صاحب نماد: اول فهرست صریح هر ربات؛ بعد رباتی که symbols: ['*'] دارد (فقط سهام، نه اختیار معامله)."""
     m = OCC.match(symbol)
+    if m and symbol in rules.get('_dynamic_occ', {}):      # پای اسپرد ثبت‌شده‌ی ربات آپشن (قبل از option_roots)
+        return rules['_dynamic_occ'][symbol]
     wild = None
     for name, s in rules['sleeves'].items():
         if symbol in s['symbols']:

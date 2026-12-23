@@ -1,0 +1,42 @@
+name: 🎯 گزارش هفتگی ربات آپشن
+
+# جمعه‌ها بعد از بسته‌شدن بازار آمریکا (۲۱:۴۵ UTC). گزارش فقط می‌خواند؛ سفارشی ثبت نمی‌کند.
+on:
+  schedule:
+    - cron: '45 21 * * 5'
+  workflow_dispatch:
+    inputs:
+      send:
+        description: 'yes = ارسال به تلگرام؛ no = فقط چاپ در لاگ'
+        required: false
+        default: 'no'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests pyyaml pytest
+      - run: python -m pytest -q tests/test_option_bot.py tests/test_option_weekly.py
+      - run: scripts/datastore.sh pull
+      - name: Weekly option report
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND: ${{ github.event.inputs.send || 'yes' }}
+        run: |
+          echo "::add-mask::$TELEGRAM_BOT_TOKEN"
+          python3 option_weekly.py
