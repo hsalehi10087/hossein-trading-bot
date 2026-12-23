@@ -1,7 +1,7 @@
 """«ربات آپشن»: اسپرد اختیار ریسک‌محدود (call و put، خرید و فروش) روی سهام/ETFهای نقدشونده.
 
 هر روز: روند و مومنتوم از میله‌های روزانه ← انتخاب استراتژی ← پیدا کردن پاها از زنجیره‌ی واقعی Alpaca ←
-دفتر آزمایشی (بدون سفارش واقعی) ← گزارش تصویری تلگرام (option_image.py): هر سیگنال به‌همراه دلیلش + وضعیت دفتر.
+سفارش چندپایه در حساب Paper آلپاکا (stage=paper_orders) یا دفتر آزمایشی (stage=paper_sim) ← گزارش تصویری تلگرام (option_image.py): هر سیگنال به‌همراه دلیلش + وضعیت دفتر.
 SEND=no: فقط تصویر ساخته می‌شود؛ نه ارسال و نه ذخیره‌ی دفتر.
 استراتژی‌ها:
   bull_put_credit   روند صعودی + اصلاح کوتاه (RSI ۴۰–۶۵): فروش اسپرد پوت (دریافت پریمیوم)
@@ -12,6 +12,7 @@ SEND=no: فقط تصویر ساخته می‌شود؛ نه ارسال و نه ذ
 """
 import datetime as dt
 import json
+import math
 import os
 import re
 import struct
@@ -38,10 +39,13 @@ def fa(x):
 
 def load_rules(path=os.path.join(ROOT, 'rules', 'option_bot.yaml')):
     r = yaml.safe_load(open(path, encoding='utf-8'))
-    if not str(r['stage']).startswith('paper'):
-        raise ValueError('option_bot: only paper stage')
+    if r['stage'] not in ('paper_sim', 'paper_orders'):
+        raise ValueError('option_bot: only paper stages')
     if not (0 < r['risk_per_trade_usd'] <= r['capital_usd'] * 0.1 and 1 <= r['max_positions'] <= 20):
         raise ValueError('option_bot rules out of range')
+    tot = r.get('max_total_risk_usd', r['risk_per_trade_usd'] * r['max_positions'])
+    if not (r['risk_per_trade_usd'] <= tot <= r['capital_usd'] * 0.25):
+        raise ValueError('option_bot: max_total_risk_usd out of range (<= 25% of capital)')
     return r
 
 
@@ -129,7 +133,8 @@ def build_spread(strategy, chain, today, rules):
         cand = [r for r in rows if (r[0]['strike'] < a[0]['strike'] if kind == 'P' else r[0]['strike'] > a[0]['strike'])]
         if not cand:
             return None
-        width_t = max(1.0, a[0]['strike'] * 0.03)
+        width_t = max(1.0, min(a[0]['strike'] * 0.03,        # عرض اسپرد طوری که یک قرارداد در سقف ریسک جا شود
+                               rules['risk_per_trade_usd'] / (100 * (1 - rules['credit_min_frac']))))
         b = min(cand, key=lambda r: abs(abs(r[0]['strike'] - a[0]['strike']) - width_t))
     else:                                             # پای فروخته‌شده دورتر برای کاهش هزینه
         b = near(b_t)
@@ -214,6 +219,141 @@ def reject_reason(strategy, chain, today, rules):
 
 def qty_for(spread, rules):
     return int(rules['risk_per_trade_usd'] // (spread['max_loss'] * 100))
+
+
+def real(p):
+    """موقعیتی که واقعاً در حساب Paper سفارش خورده؛ بقیه‌ی موقعیت‌ها (بدون mode) از دفتر آزمایشی قدیمی‌اند."""
+    return p.get('mode') == 'alpaca'
+
+
+def total_risk(positions):
+    return sum(p['max_loss'] * 100 * p['qty'] for p in positions if real(p))
+
+
+def limit_price(pos, opening, net):
+    """قیمت خالص سفارش چندپایه: مثبت = پرداخت (debit)، منفی = دریافت (credit). همیشه به سمت کم‌خطرتر (گران‌تر برای ما) گرد می‌شود."""
+    pay = (not pos['sell_a']) if opening else pos['sell_a']
+    signed = net if pay else -net
+    return math.ceil(round(signed * 100, 6)) / 100
+
+
+def order_payload(pos, opening, net, coid):
+    """بدنه‌ی سفارش چندپایه (mleg) برای باز یا بستن اسپرد؛ پای a همان پای اصلی است."""
+    sell_a = pos['sell_a'] if opening else not pos['sell_a']
+    legs = []
+    for sym, sell in ((pos['leg_a'], sell_a), (pos['leg_b'], not sell_a)):
+        side = 'sell' if sell else 'buy'
+        legs.append({'symbol': sym, 'ratio_qty': '1', 'side': side,
+                     'position_intent': f"{side}_to_{'open' if opening else 'close'}"})
+    return {'order_class': 'mleg', 'qty': str(pos['qty']), 'type': 'limit', 'time_in_force': 'day',
+            'limit_price': f'{limit_price(pos, opening, net):.2f}', 'client_order_id': coid, 'legs': legs}
+
+
+def fill_net(order, pos):
+    """قیمت خالص پرشده‌ی هر سهم (pa − pb) از قیمت پرشدن پاها؛ اگر پاها قیمت نداشتند، قدرمطلق قیمت کل سفارش."""
+    try:
+        px = {l['symbol']: float(l['filled_avg_price']) for l in order.get('legs') or [] if l.get('filled_avg_price')}
+        net = px[pos['leg_a']] - px[pos['leg_b']]
+        if net > 0:
+            return round(net, 3)
+    except (KeyError, TypeError, ValueError):
+        pass
+    fa_ = order.get('filled_avg_price')
+    return round(abs(float(fa_)), 3) if fa_ else None
+
+
+def reconcile(state, today, broker):
+    """وضعیت سفارش‌های دیروز را از Alpaca می‌خواند: ورود پرشده ← باز؛ ردشده/منقضی ← حذف؛ خروج پرشده ← بسته."""
+    keep, notes = [], []
+    for p in state['open']:
+        st = p.get('status')
+        if not real(p) or st not in ('pending', 'closing'):
+            keep.append(p)
+            continue
+        oid = p.get('order_in') if st == 'pending' else p.get('order_out')
+        o = broker.order(oid) if oid else None
+        if o is None:                                 # از Alpaca جواب نگرفتیم؛ فردا دوباره
+            keep.append(p)
+            continue
+        fq = int(float(o.get('filled_qty') or 0))
+        final = o.get('status') in ('filled', 'canceled', 'expired', 'rejected', 'done_for_day')
+        if st == 'pending':
+            if fq >= 1:
+                net = fill_net(o, p) or p['entry_net']
+                p.update(status='open', qty=fq, entry_net=net, date_in=p['date_in'])
+                p['max_loss'] = round(p['width'] - net if p['sell_a'] else net, 3)
+                p['max_gain'] = round(net if p['sell_a'] else p['width'] - net, 3)
+                keep.append(p)
+            elif final:
+                state.setdefault('failed', []).append({'date': str(today), 'underlying': p['underlying'],
+                                                       'what': 'ورود', 'status': o.get('status')})
+                notes.append(f"سفارش ورود {p['underlying']} پر نشد ({o.get('status')})")
+            else:
+                keep.append(p)
+        else:                                         # closing
+            if fq >= p['qty'] or (final and fq >= 1):
+                val = fill_net(o, p)
+                val = p.get('last_val') if val is None else val
+                pnl = pnl_per_share(p, val) * 100 * fq
+                state['closed'].append({**p, 'status': 'closed', 'exit': val, 'date_out': str(today), 'qty': fq,
+                                        'reason': p.get('exit_reason', '—'), 'pnl_usd': round(pnl, 2),
+                                        'risk_usd': round(p['max_loss'] * 100 * fq, 2)})
+                if fq < p['qty']:                     # بستن ناقص: باقی‌مانده باز می‌ماند
+                    p.update(status='open', qty=p['qty'] - fq)
+                    keep.append(p)
+            elif final:                               # بسته نشد؛ فردا دوباره تلاش می‌شود
+                p.update(status='open')
+                keep.append(p)
+                notes.append(f"سفارش بستن {p['underlying']} پر نشد؛ دوباره تلاش می‌شود")
+            else:
+                keep.append(p)
+    state['open'] = keep
+    return notes
+
+
+class Paper:
+    """معاملات اختیار فقط در حساب Paper آلپاکا."""
+
+    def __init__(self, key, secret, endpoint='https://paper-api.alpaca.markets/v2'):
+        self.base = endpoint.rstrip('/')
+        if 'paper-api' not in self.base:
+            raise RuntimeError('option_bot: only the Alpaca paper endpoint is allowed')
+        self.h = {'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret}
+
+    def account(self):
+        r = requests.get(self.base + '/account', headers=self.h, timeout=30)
+        r.raise_for_status()
+        return r.json()
+
+    def order(self, oid):
+        r = requests.get(f'{self.base}/orders/{oid}', headers=self.h, params={'nested': 'true'}, timeout=30)
+        return r.json() if r.status_code == 200 else None
+
+    def submit(self, payload):
+        r = requests.post(self.base + '/orders', headers=self.h, json=payload, timeout=30)
+        ok = r.status_code in (200, 201)
+        return ok, (r.json().get('id') if ok else None), ('' if ok else f'{r.status_code} {r.text[:200]}')
+
+
+def kill_switch():
+    try:
+        r = yaml.safe_load(open(os.path.join(ROOT, 'rules', 'portfolio.yaml'), encoding='utf-8'))
+        return bool(r['account'].get('kill_switch'))
+    except Exception:
+        return True                                   # قانون خوانده نشد ← محتاط: ورود تازه نه
+
+
+def save_owned(state):
+    """پاهای موقعیت‌های واقعی را برای هماهنگ‌کننده‌ی سبد (occ_file) ثبت می‌کند تا یتیم حساب نشوند."""
+    legs = sorted({l for p in state['open'] if real(p) for l in (p['leg_a'], p['leg_b'])})
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(legs, open(os.path.join(os.path.dirname(STATE), 'owned.json'), 'w'), indent=1)
+
+
+def save_state(state):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    json.dump(state, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    save_owned(state)
 
 
 # ---------------------------------------------------------------- Alpaca
@@ -383,13 +523,17 @@ def spy_since(start):
 
 
 def scorecard(state, rules, older, today):
-    cl = state['closed']
+    orders = rules['stage'] == 'paper_orders'
+    cl = [c for c in state['closed'] if real(c)] if orders else state['closed']
+    older = [p for p in older if real(p)] if orders else older
     pl = [c['pnl_usd'] for c in cl]
     pnl = sum(pl)
     return {'n': len(cl), 'win': round(sum(x > 0 for x in pl) / len(cl) * 100) if cl else None, 'pnl': round(pnl, 1),
             'pnl_pct': round(pnl / rules['capital_usd'] * 100, 2), 'open_n': len(older),
             'open_pnl': round(sum(p['pnl_usd'] or 0 for p in older), 1),
-            'spy': spy_since(state['started']), 'days': (today - dt.date.fromisoformat(state['started'])).days}
+            'spy': spy_since(state.get('orders_started', state['started']) if orders else state['started']),
+            'days': (today - dt.date.fromisoformat(state.get('orders_started', state['started']) if orders
+                                                   else state['started'])).days}
 
 
 def main():
@@ -405,16 +549,48 @@ def main():
         print('option_bot: US market is closed; option quotes are not usable, nothing sent')
         return 0
     closed_today = []
+    orders = rules['stage'] == 'paper_orders' and send       # SEND=no: هیچ سفارشی ثبت نمی‌شود
+    broker, notes, can_enter = None, [], True
+    if orders:
+        broker = Paper(H['APCA-API-KEY-ID'], H['APCA-API-SECRET-KEY'])
+        state.setdefault('orders_started', str(today))
+        n_closed = len(state['closed'])
+        notes += reconcile(state, today, broker)
+        closed_today += state['closed'][n_closed:]
+        acct = broker.account()
+        lvl = acct.get('options_trading_level', acct.get('options_approved_level'))
+        if lvl is not None and int(lvl) < 3:
+            notes.append(f'سطح اختیار حساب {lvl} است؛ اسپرد نیاز به سطح ۳ دارد، سفارشی ثبت نشد')
+            can_enter = False
+        if kill_switch():
+            notes.append('کلید قطع اضطراری سبد روشن است؛ ورود تازه نداریم')
+            can_enter = False
+        save_state(state)                             # وضعیت سفارش‌های دیروز همین‌جا ماندگار شود
 
-    # ۱) مدیریت پوزیشن‌های باز (دفتر آزمایشی)
+    # ۱) مدیریت پوزیشن‌های باز
     q = quotes_for([s for p in state['open'] for s in (p['leg_a'], p['leg_b'])]) if state['open'] else {}
     keep = []
     for p in state['open']:
+        if real(p) and p.get('status') in ('pending', 'closing'):
+            keep.append(p)                            # سفارش در جریان؛ نتیجه‌اش فردا از Alpaca خوانده می‌شود
+            continue
         val = spread_value(p, q)
         why = exit_reason(p, val, today, rules)
-        if why:
+        if why and real(p):
+            if not orders:                            # فقط بررسی (SEND=no): چیزی تغییر نمی‌کند
+                p['last_val'] = val
+                keep.append(p)
+                continue
+            ok, oid, err = broker.submit(order_payload(p, False, val, f"optbot-{today}-{p['underlying']}-{p['strategy']}-out"))
+            if ok:
+                p.update(status='closing', order_out=oid, exit_reason=why, last_val=val)
+            else:
+                notes.append(f"سفارش بستن {p['underlying']} رد شد: {err[:80]}")
+                p['last_val'] = val
+            keep.append(p)
+        elif why:
             pnl = pnl_per_share(p, val) * 100 * p['qty']
-            done = {**p, 'exit': val, 'date_out': str(today), 'reason': why,
+            done = {**p, 'mode': p.get('mode', 'sim'), 'exit': val, 'date_out': str(today), 'reason': why,
                     'pnl_usd': round(pnl, 2), 'risk_usd': round(p['max_loss'] * 100 * p['qty'], 2)}
             state['closed'].append(done)
             closed_today.append(done)
@@ -478,10 +654,33 @@ def main():
         except Exception as e:
             print('⚠️', sym, type(e).__name__, str(e)[:120])
     cands.sort(key=lambda p: (-p['pop'], -p['score']))      # بیشترین احتمال سود اول
-    slots = max(0, min(rules['max_positions'] - len(state['open']), rules['max_new_per_day']))
-    new = cands[:slots]
-    for p in cands[slots:]:
-        reject(p['underlying'], p['strategy'], 'احتمال سود کمتر از موقعیت‌های برتر امروز بود')
+    n_open = len([p for p in state['open'] if real(p)]) if rules['stage'] == 'paper_orders' else len(state['open'])
+    slots = max(0, min(rules['max_positions'] - n_open, rules['max_new_per_day']))
+    new, risk_now = [], total_risk(state['open'])
+    cap_total = rules.get('max_total_risk_usd', float('inf'))
+    for p in cands:
+        risk_p = p['max_loss'] * 100 * p['qty']
+        if rules['stage'] == 'paper_orders' and not can_enter:
+            reject(p['underlying'], p['strategy'], 'ورود تازه فعلاً بسته است (سطح حساب یا کلید قطع اضطراری)')
+        elif len(new) >= slots:
+            reject(p['underlying'], p['strategy'], 'احتمال سود کمتر از موقعیت‌های برتر امروز بود')
+        elif risk_now + risk_p > cap_total:
+            reject(p['underlying'], p['strategy'], f"مجموع ضرر احتمالی همه‌ی موقعیت‌ها از سقف {fa(round(cap_total))}$ بیشتر می‌شد")
+        else:
+            risk_now += risk_p
+            new.append(p)
+    if orders:
+        placed = []
+        for p in new:
+            coid = f"optbot-{today}-{p['underlying']}-{p['strategy']}-in"
+            ok, oid, err = broker.submit(order_payload(p, True, p['entry_net'], coid))
+            if ok:
+                p.update(mode='alpaca', status='pending', order_in=oid)
+                placed.append(p)
+            else:
+                reject(p['underlying'], p['strategy'], f'سفارش توسط آلپاکا رد شد: {err[:80]}')
+                notes.append(f"سفارش {p['underlying']} رد شد: {err[:80]}")
+        new = placed
     state['open'] += new
     for p in new:
         state['signals'].append({'date': str(today), 'underlying': p['underlying'], 'strategy': p['strategy'], 'why': p['why'],
@@ -492,11 +691,15 @@ def main():
     older = [{**p, 'pnl_usd': None if p.get('last_val') is None else
               round(pnl_per_share(p, p['last_val']) * 100 * p['qty'], 1)}
              for p in state['open'] if p['underlying'] not in new_syms]
-    week = [c for c in state['closed'] if (today - dt.date.fromisoformat(c['date_out'])).days < 7]
+    week = [c for c in state['closed'] if (today - dt.date.fromisoformat(c['date_out'])).days < 7
+            and (real(c) or rules['stage'] != 'paper_orders')]
     report = {'date': str(today), 'scanned': scanned, 'signals': found, 'checked': checked, 'unchecked': unchecked,
               'new': [{**p, 'spark': sparks.get(p['underlying'])} for p in new],
               'rejected': rejected[:30], 'rejected_total': len(rejected), 'closed': closed_today, 'open': older,
-              'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week}
+              'summary': scorecard(state, rules, older, today), 'friday': today.weekday() == 4, 'week': week,
+              'notes': notes, 'orders': orders}
+    if orders:
+        save_state(state)                             # سفارش‌ها ثبت شده‌اند؛ قبل از ارسال تصویر ماندگار شود
     print('REPORT ' + json.dumps({k: v for k, v in report.items() if k not in ('new', 'rejected')}, ensure_ascii=False))
     print('NEW ' + json.dumps([{k: p[k] for k in ('underlying', 'strategy', 'pop', 'score', 'qty', 'earn', 'fund')} for p in new], ensure_ascii=False))
     if not scanned:
@@ -506,8 +709,7 @@ def main():
     if send:
         send_photo(out)
         state['last_sent'] = str(today)
-        os.makedirs(os.path.dirname(STATE), exist_ok=True)
-        json.dump(state, open(STATE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        save_state(state)
     return 0
 
 

@@ -1,9 +1,11 @@
 version: 1
-stage: paper_sim            # دفتر آزمایشی با قیمت واقعی بازار؛ هنوز سفارشی به Alpaca فرستاده نمی‌شود
-capital_usd: 10000
-risk_per_trade_usd: 500     # بیشترین ضرر هر معامله (همه‌ی استراتژی‌ها ریسک‌محدودند)
-max_positions: 15
-max_new_per_day: 8
+stage: paper_orders         # سفارش چندپایه در حساب Paper آلپاکا (پول واقعی نیست)؛ paper_sim = فقط دفتر آزمایشی
+capital_usd: 5000           # سرمایه‌ی تخصیصی (sleeve option_spreads در portfolio.yaml)
+# ریسک متوسط: ۲٪ سرمایه برای هر معامله، حداکثر ۵ موقعیت، سقف مجموع ضرر ۲۰٪ سرمایه. فقط اسپرد ریسک‌محدود (بدون فروش بدون پوشش).
+risk_per_trade_usd: 100     # بیشترین ضرر هر معامله (همه‌ی استراتژی‌ها ریسک‌محدودند)
+max_total_risk_usd: 1000    # مجموع بیشترین ضرر همه‌ی موقعیت‌های باز
+max_positions: 5
+max_new_per_day: 2
 universe: [SPY, QQQ, IWM, DIA, XLF, XLE, XLK, XLV, XLY, XLP, XLI, XLU, XLB, XBI, SMH, GLD, SLV, TLT, HYG, EEM, EFA, AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, JPM, NFLX, COST, BAC, WMT, V, MA, UNH, LLY, XOM, CVX, HD, KO, PEP, DIS, CRM, ORCL, ADBE, INTC, MU, PLTR, COIN]
 min_dte: 28
 max_dte: 45

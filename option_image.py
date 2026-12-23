@@ -131,6 +131,8 @@ def build(r, font_dir):
     new = ''.join(card(p) for p in r['new']) or (
         '<div class="box">امروز موقعیت تازه‌ای نداریم.</div>')
     body = f'<h2 class="c1">✨ موقعیت‌های تازه</h2>{new}{cov}'
+    if r.get('notes'):
+        body += '<div class="box warn">' + '<br>'.join('⚠️ ' + n for n in r['notes']) + '</div>'
     if r.get('rejected'):
         rej = sorted(r['rejected'], key=lambda c: 'نقدشونده' in c['reason'])   # قرارداد نقدشونده‌نیافتن آخر
         rows = ''.join(f'<tr><td>{chip(c["underlying"])}</td><td class="{KIND[c["strategy"]][1]}">{KIND[c["strategy"]][0]}</td><td class="why2">{c["reason"]}</td></tr>'
@@ -199,7 +201,7 @@ td.up{{color:#6dffae}} td.down{{color:#ff9bb3}} td.why2{{color:#ffe08a}}
 .row2 .notes{{direction:rtl;flex:1;font-size:21px}} .notes small{{display:block}} .ok{{color:#6dffae}} .warn{{color:#ffd166;font-size:22px}}
 .foot2{{margin-top:6px;color:#dbe6ff}} .foot{{color:#dbe6ff}} .foot b{{color:#ffd166}}
 </style><body><header><h1>🎯 موقعیت‌های آپشن آمریکا</h1>
-<div class="sub">{jalali(r['date'])} · دفتر آزمایشی، سفارش واقعی ثبت نشده است</div></header>
+<div class="sub">{jalali(r['date'])} · {'سفارش در حساب Paper آلپاکا ثبت می‌شود (پول واقعی نیست)' if r.get('orders') else 'دفتر آزمایشی، سفارش واقعی ثبت نشده است'}</div></header>
 {body}
 <h2 class="c6">💡 راهنما</h2><div class="box foot"><b>اسپرد:</b> خرید و فروش هم‌زمان دو قرارداد تا بیشترین ضرر از قبل معلوم باشد.<br>
 <b>احتمال سود:</b> تخمین از دلتای قرارداد‌ها، نه تضمین.<br>

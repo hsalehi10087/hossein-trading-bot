@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 12
-approved: '2026-12-06'
+version: 13
+approved: '2026-12-23'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -74,6 +74,11 @@ sleeves:
     capital_usd: 5000     # بخش بیت‌کوین در datastore/trend_combo/state.json جدا حساب می‌شود
     symbols: [TQQQ]
     buys_allowed: true
+  option_spreads:       # ربات آپشن آمریکا: اسپرد ریسک‌محدود، ریسک متوسط (قواعد در rules/option_bot.yaml)
+    capital_usd: 5000   # سقف ضرر همه‌ی موقعیت‌ها جدا در option_bot.yaml (max_total_risk_usd) محدود است
+    symbols: []
+    occ_file: option/owned.json   # پاهای باز اسپردها (پویا، در datastore؛ ربات آپشن می‌نویسد)
+    buys_allowed: false           # سفارش‌ها از مسیر چندپایه‌ی خود ربات می‌روند، نه approve() تک‌پایه
 
 account:
   no_margin: true            # نقد بعد از خریدها نباید از reserve_cash_usd کمتر شود
