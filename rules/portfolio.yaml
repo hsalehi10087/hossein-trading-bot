@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 11
-approved: '2026-11-30'
+version: 12
+approved: '2026-12-24'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -61,6 +61,10 @@ sleeves:
   btc_prudential:       # BTC: خرید با چهار فیلتر کیفیتی SMA200+RSI+مومنتوم+حجم (قواعد در rules/btc_prudential_bot.yaml)
     capital_usd: 3000
     symbols: [BTCUSD, BTC/USD]
+    buys_allowed: true
+  poursamadi:           # روش استخراج‌شده از دوره‌ی پورصمدی (SP2L/MicroMap)؛ EUR/USD→FXE و طلا→IAU (rules/poursamadi.yaml)
+    capital_usd: 5000
+    symbols: [FXE, IAU]
     buys_allowed: true
   decline_short:        # فروش استقراضی (Short) روی سیگنال‌های افت قیمت/سود آمریکا (قواعد در rules/decline_short_bot.yaml)
     capital_usd: 10000

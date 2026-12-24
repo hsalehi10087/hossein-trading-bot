@@ -1,0 +1,48 @@
+# استراتژی «پورصمدی» — برگرفته از تحلیل دوره‌ی محمدعلی پورصمدی (SP2L / Pro-BTB / MicroMap / Time Strategy)
+# سیگنال از EUR/USD و طلای جهانی (اسپات)، معامله روی FXE و IAU در حساب آزمایشی Alpaca.
+# این یک ساده‌سازیِ صادقانه‌ی روش اوست روی کندل‌های ساعتی (H1)؛ ریزساختار کندل‌به‌کندل M1 که در دوره
+# تدریس می‌شود روی داده‌ی سهام/ETF با ساعات محدود بازار آمریکا قابل پیاده‌سازی کامل نیست.
+# فقط با Pull Request تغییر می‌کند (version+1).
+
+version: 1
+approved: '2026-12-24'
+stage: paper
+
+symbols:
+  fx:
+    signal_symbol: "EURUSD=X"
+    trade_symbol:  "FXE"
+    capital_usd: 2500
+    round_level_grid: 0.0050        # سطوح رند هر ۵۰ پیپ (قابل تغییر بعد از بک‌تست)
+  gold:
+    signal_symbol: "XAUUSD=X"
+    trade_symbol:  "IAU"
+    capital_usd: 2500
+    round_level_grid: 25            # سطوح رند هر ۲۵ دلار طلا
+
+# ── تشخیص اسپایک/لگ (SP2L core) ─────────────────────────
+atr_period: 14
+trend_lookback: 10          # تعداد کندل H1 برای تشخیص جهت اسپایک
+spike_atr_mult: 1.2         # حرکت لازم (ضریب ATR) برای این‌که حرکت را «اسپایک» بدانیم
+pullback_bars: 4            # تعداد کندل برای یافتن کف/سقف اصلاحی (H1/H2/H3)
+exhaustion_leg_count: 3     # از لگ سوم به بعد = Exhaustion Gap؛ ورود جدید نگیر
+
+# ── فیلتر زمینه (Context) ────────────────────────────────
+round_level_tolerance_atr_mult: 0.5   # فاصله مجاز تا سطح رند (ضریب ATR)
+time_windows_utc:                     # پنجره‌های زمانی معتبر (از فایل Time Strategy)
+  - [7, 9]                            # باز شدن لندن
+  - [13, 16]                          # باز شدن نیویورک / هم‌پوشانی لندن-نیویورک
+require_context: true                 # اگر true، باید حداقل یکی از دو فیلتر بالا برقرار باشد
+
+# ── مدیریت ریسک و تارگت ──────────────────────────────────
+risk_pct_per_trade: 0.01    # ۱٪ از سرمایه‌ی هر نماد به ازای هر معامله
+stop_buffer_atr_mult: 0.25  # بافر اضافه روی حد ضرر (ضریب ATR)
+reward_r_multiple: 3.0      # هدف = ورود ± ۳ برابر فاصله‌ی ریسک (کران محافظه‌کارانه‌ی بازه‌ی ۲ تا ۱۰ خودش)
+
+risk:
+  allowed_symbols: [FXE, IAU]
+  max_order_usd: 3000
+  max_position_usd: 3000
+  max_orders_per_day: 3
+  max_data_age_days: 3
+  kill_switch: false
