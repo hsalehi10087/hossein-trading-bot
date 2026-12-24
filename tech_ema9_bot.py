@@ -145,10 +145,12 @@ def main():
         sym_held = held.get(sym, 0.0)
         sym_state = new_state.get(sym, {'in_position': False})
 
-        if sym_state.get('in_position') or sym_held > 0:
+        if sym_state.get('in_position') and sym_held < 1:      # پوزیشن از راه دیگری بسته شده
+            new_state[sym] = {'in_position': False, 'closed': today_str}
+        elif sym_state.get('in_position'):
             # چک خروج
             if exit_signal(cl, ema_vals):
-                qty = max(1, int(sym_held)) if sym_held > 0 else sym_state.get('qty', 1)
+                qty = min(int(sym_held), int(sym_state.get('qty', 1)))   # فقط سهم خود این ربات
                 coid = f'techema9-{sym.lower()}-{today_str}-sell'
                 ok = True
                 if not DRY:

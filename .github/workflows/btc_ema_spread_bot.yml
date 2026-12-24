@@ -2,8 +2,9 @@ name: ₿ BTC EMA 11/29 spread — trend hold (daily, paper)
 # قاعده: خرید BTC وقتی EMA11 بالای EMA29 است (فاصله > 0.15%)؛ فروش وقتی فاصله < -0.006%
 
 on:
-  schedule:
-    - cron: '50 0 * * *'   # بعد از بسته‌شدن کندل روزانه‌ی BTC (۰۰:۰۰ UTC)
+  # خاموش از ۲۰۲۶/۱۲/۲۴: btc_prudential تنها صاحب BTC است (rules/portfolio.yaml)
+  # schedule:
+  #   - cron: '50 0 * * *'   # بعد از بسته‌شدن کندل روزانه‌ی BTC (۰۰:۰۰ UTC)
   workflow_dispatch:
     inputs:
       dry_run:
