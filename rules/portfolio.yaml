@@ -1,7 +1,7 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 13
-approved: '2026-12-23'
+version: 14
+approved: '2026-12-24'
 
 sleeves:
   gld_trend:            # ربات روند طلا
@@ -79,6 +79,10 @@ sleeves:
     symbols: []
     occ_file: option/owned.json   # پاهای باز اسپردها (پویا، در datastore؛ ربات آپشن می‌نویسد)
     buys_allowed: false           # سفارش‌ها از مسیر چندپایه‌ی خود ربات می‌روند، نه approve() تک‌پایه
+  poursamadi:           # روش پورصمدی (SP2L / MicroMap): یورو با FXE و طلا با IAU؛ rules/poursamadi.yaml
+    capital_usd: 5000
+    symbols: [FXE, IAU]
+    buys_allowed: true
 
 account:
   no_margin: true            # نقد بعد از خریدها نباید از reserve_cash_usd کمتر شود
