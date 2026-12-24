@@ -1,5 +1,8 @@
+import importlib.util
 import json
 import os
+import sys
+import types
 
 import yaml
 
@@ -23,6 +26,8 @@ def test_disabled_btc_bots_have_no_schedule():
 
 
 def test_tech_ema9_never_sells_foreign_shares(tmp_path, monkeypatch):
+    if importlib.util.find_spec('yfinance') is None:      # همه‌ی workflowها yfinance نصب نمی‌کنند
+        monkeypatch.setitem(sys.modules, 'yfinance', types.ModuleType('yfinance'))
     import tech_ema9_bot as T
     sent = []
     state = {'NVDA': {'in_position': True, 'qty': 2, 'entry_price': 100}}
