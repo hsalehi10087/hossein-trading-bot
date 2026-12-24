@@ -1,350 +1,198 @@
-"""ربات «پورصمدی» — استخراج‌شده از تحلیل دوره‌ی محمدعلی پورصمدی (SP2L / Pro-BTB / MicroMap / Time Strategy).
+"""ربات «پورصمدی» — اجرای زنده روی حساب آزمایشی Alpaca (فقط paper).
 
-سیگنال از EUR/USD و طلای جهانی (اسپات)؛ معامله روی FXE و IAU در حساب آزمایشی Alpaca (فقط خرید —
-این حساب بدون مارجین است، پس جهت نزولی پورصمدی که نیاز به Short EUR/طلا دارد قابل اجرا نیست و فقط
-گزارش می‌شود، معامله نمی‌شود).
-
-خلاصه‌ی روش (از رونوشت دوره استخراج شد):
-  • اسپایک = حرکت شارپ (≥ spike_atr_mult × ATR) با اکثریت کندل‌های هم‌جهت در trend_lookback کندل اخیر.
-  • بعد از اسپایک، قیمت باید یک «Pullback» به سطح قبلی بزند و با یک کندل تایید (کی‌بار) برگردد — دقیقاً
-    مکانیزم H1/H2/H3 در MicroMap و Leg۱→Leg۲ در SP2L.
-  • حد ضرر = کف/سقف کندل تاییدکننده (تنگ)، هدف = reward_r_multiple × فاصله‌ی ریسک (پیش‌فرض محافظه‌کارانه ۳R
-    از بازه‌ی ۲ تا ۱۰ خودِ پورصمدی).
-  • فیلتر زمینه (Context) طبق تاکید خودش: ورود فقط اگر نزدیک یک سطح رند قیمتی باشیم یا داخل یکی از
-    پنجره‌های زمانی معتبر (باز شدن لندن/نیویورک) — بدون زمینه، سیگنال نادیده گرفته می‌شود.
-  • Exhaustion Gap: از لگ سوم به بعد در همان سوئینگ وارد نمی‌شویم (ای‌گپ در برابر پی‌گپ).
-
-این پیاده‌سازی روی کندل‌های ساعتی (H1) FXE/IAU/EURUSD=X/XAUUSD=X اجرا می‌شود — ساده‌سازی صادقانه‌ی
-ریزساختار کندل‌به‌کندل M1 دوره که روی ساعات محدود بازار آمریکا و داده‌ی ETF قابل بازسازی کامل نیست.
-نتایج هر هفته (poursamadi_weekly_report.py) گزارش و پارامترها طبق قرارداد مرسوم این مخزن (مثل ربات طلا)
-هر چند هفته با بک‌تست بازبینی می‌شوند.
+هر اجرا: کندل‌های بسته‌شده را می‌خواند، سفارش پرنشده‌ی منقضی را لغو می‌کند و اگر روش سیگنال فعال داشته باشد
+یک سفارش bracket می‌گذارد؛ حد ضرر و حد سود روی سرور بروکر می‌ماند و به اجرای بعدی GitHub وابسته نیست.
 """
 import datetime as dt
-import json
-import math
 import os
 import sys
 
-import pandas as pd
 import requests
 import yaml
-import yfinance as yf
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from engine.audit import Audit          # noqa: E402
-from engine.broker import AlpacaPaper   # noqa: E402
+import poursamadi_core as K
+from engine import conductor as PC
+from engine.audit import Audit
+from engine.broker import AlpacaPaper
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-RULES_PATH = os.path.join(ROOT, 'rules', 'poursamadi.yaml')
 STORE = os.getenv('DATASTORE', 'datastore')
-STATE_PATH = os.path.join(STORE, 'poursamadi', 'state.json')
-ENDPOINT = (os.getenv('ALPACA_ENDPOINT') or 'https://paper-api.alpaca.markets/v2').rstrip('/')
-if not ENDPOINT.endswith('/v2'):
-    ENDPOINT += '/v2'
-DRY = os.getenv('DRY_RUN', 'false').lower() == 'true'
-KILL = os.getenv('KILL_SWITCH', 'false').lower() == 'true'
-COMMIT = (os.getenv('GITHUB_SHA') or 'local')[:7]
+PREFIX = 'poursamadi-'
 SLEEVE = 'poursamadi'
+WAITING = ('new', 'accepted', 'held', 'pending_new', 'accepted_for_bidding')
 
 
-# ───────────────────────── قوانین ──────────────────────────
-def load_rules(path=RULES_PATH):
-    with open(path, encoding='utf-8') as f:
-        r = yaml.safe_load(f)
-    errs = []
-    if r.get('reward_r_multiple', 0) <= 0:
-        errs.append('reward_r_multiple must be positive')
-    if not (0 < r.get('risk_pct_per_trade', 0) < 0.2):
-        errs.append('risk_pct_per_trade out of range')
-    for key in ('fx', 'gold'):
-        if key not in r['symbols']:
-            errs.append(f'missing symbols.{key}')
-    if errs:
-        raise ValueError('invalid poursamadi rules: ' + '; '.join(errs))
+def load_rules(path=os.path.join(ROOT, 'rules', 'poursamadi.yaml')):
+    r = yaml.safe_load(open(path, encoding='utf-8'))
+    k = r['risk']
+    if not 0 < k['risk_pct'] <= 0.02:
+        raise ValueError('risk_pct out of range')
+    for s, c in r['symbols'].items():
+        if c['method'] not in ('SP2L', 'MicroMap') or c['target_r'] <= 0:
+            raise ValueError(f'invalid rules for {s}')
     return r
 
 
-# ───────────────────── اندیکاتور خام ────────────────────────
-def atr(df: pd.DataFrame, n: int = 14) -> pd.Series:
-    tr = pd.concat([
-        df.High - df.Low,
-        (df.High - df.Close.shift()).abs(),
-        (df.Low - df.Close.shift()).abs(),
-    ], axis=1).max(axis=1)
-    return tr.ewm(alpha=1 / n, adjust=False).mean()
+def closed_bars(d, now):
+    """کندل نیمه‌کاره حذف می‌شود (کندل ۱۵:۳۰ نیویورک نیم‌ساعته است و ساعت ۱۶ بسته می‌شود)."""
+    ny = d.index.tz_convert('America/New_York')
+    mins = [30 if (t.hour, t.minute) == (15, 30) else 60 for t in ny]
+    return d[[t + dt.timedelta(minutes=m) <= now for t, m in zip(d.index, mins)]]
 
 
-def flat(df: pd.DataFrame) -> pd.DataFrame:
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = df.columns.get_level_values(0)
-    return df[['High', 'Low', 'Close']].dropna()
+def plan(sym, d, rules, now, last_price):
+    """تصمیم خالص (بدون شبکه): (سفارش یا None، توضیح)."""
+    cfg, core, risk = rules['symbols'][sym], rules['core'], rules['risk']
+    _, o = K.replay(d, cfg, core, simulate=False)
+    if o is None:
+        return None, 'سیگنالی نیست'
+    if now.date() != o['t'].date() or now.hour >= core['cancel_hour_utc']:
+        return None, 'خارج از ساعت ورود'
+    late = (now - (d.index[-1] + dt.timedelta(hours=1))).total_seconds() / 60
+    if late > risk['max_late_minutes']:
+        return None, f'اجرا {late:.0f} دقیقه دیر بود'
+    lvl, st = round(o['level'], 2), round(o['stop'], 2)
+    kind = o['kind']
+    if kind == 'stop' and last_price >= lvl:                 # از نقطه‌ی ورود رد شده
+        if last_price - lvl > risk['max_chase_r'] * (lvl - st):
+            return None, 'قیمت از نقطه‌ی ورود دور شده'
+        kind, lvl = 'market', round(last_price, 2)
+    if last_price <= st:
+        return None, 'قیمت زیر حد ضرر است'
+    qty = K.size(lvl, st, risk)
+    if qty < 1:
+        return None, 'حجم صفر شد'
+    return {'symbol': sym, 'side': 'buy', 'type': kind, 'level': lvl, 'stop': st, 'qty': qty, 'leg': o['leg'],
+            'target': round(lvl + cfg['target_r'] * (lvl - st), 2),
+            'coid': f"{PREFIX}{sym}-{o['t']:%Y%m%d%H%M}"}, f"{cfg['method']} لگ {o['leg']}"
 
 
-# ───────────────── هسته‌ی منطق (قابل آزمون خالص) ─────────────
-def detect_spike(df: pd.DataFrame, rules: dict):
-    """جهت اسپایک جاری را برمی‌گرداند: 'up' | 'down' | None، به‌همراه ATR فعلی."""
-    tl = int(rules['trend_lookback'])
-    a = atr(df, int(rules['atr_period']))
-    atr_i = float(a.iloc[-1])
-    if atr_i <= 0 or len(df) < tl + 2:
-        return None, atr_i
-    net_move = float(df.Close.iloc[-1] - df.Close.iloc[-1 - tl])
-    diffs = df.Close.diff().iloc[-tl:]
-    up_bars = int((diffs > 0).sum())
-    down_bars = int((diffs < 0).sum())
-    need = math.ceil(0.6 * tl)
-    if net_move >= rules['spike_atr_mult'] * atr_i and up_bars >= need:
-        return 'up', atr_i
-    if -net_move >= rules['spike_atr_mult'] * atr_i and down_bars >= need:
-        return 'down', atr_i
-    return None, atr_i
+def payload(o):
+    p = {'symbol': o['symbol'], 'side': 'buy', 'qty': str(o['qty']), 'type': o['type'], 'time_in_force': 'gtc',
+         'order_class': 'bracket', 'client_order_id': o['coid'],
+         'take_profit': {'limit_price': f"{o['target']:.2f}"}, 'stop_loss': {'stop_price': f"{o['stop']:.2f}"}}
+    if o['type'] == 'limit':
+        p['limit_price'] = f"{o['level']:.2f}"
+    if o['type'] == 'stop':
+        p['stop_price'] = f"{o['level']:.2f}"
+    return p
 
 
-def pullback_trigger(df: pd.DataFrame, direction: str, rules: dict):
-    """آیا الگوی Leg/H۱-H۲-H۳: اصلاح به سطح قبلی + کندل تاییدی (کی‌بار) رخ داده؟"""
-    pb = int(rules['pullback_bars'])
-    if len(df) < pb + 3:
-        return False
-    if direction == 'up':
-        swing_low = float(df.Low.iloc[-(pb + 2):-2].min())
-        prev_low = float(df.Low.iloc[-2])
-        confirm = float(df.Close.iloc[-1]) > float(df.High.iloc[-2])
-        return prev_low <= swing_low * 1.0005 and confirm
-    if direction == 'down':
-        swing_high = float(df.High.iloc[-(pb + 2):-2].max())
-        prev_high = float(df.High.iloc[-2])
-        confirm = float(df.Close.iloc[-1]) < float(df.Low.iloc[-2])
-        return prev_high >= swing_high * 0.9995 and confirm
-    return False
+def our_orders(broker, symbols):
+    """همه‌ی سفارش‌های ورود این ربات (با پاهای خروج)، از خود بروکر."""
+    out, until = {}, None
+    while True:
+        q = {'status': 'all', 'limit': 500, 'nested': 'true', 'symbols': ','.join(symbols), 'direction': 'desc'}
+        if until:
+            q['until'] = until
+        r = broker._req('GET', '/orders', params=q)
+        r.raise_for_status()
+        page = r.json()
+        fresh = [o for o in page if o['id'] not in out]
+        out.update({o['id']: o for o in fresh})
+        if len(page) < 500 or not fresh:
+            break
+        until = page[-1]['submitted_at']
+    return [o for o in out.values() if (o.get('client_order_id') or '').startswith(PREFIX)]
 
 
-def context_ok(price: float, now_utc: dt.datetime, atr_i: float, grid: float, rules: dict) -> tuple:
-    if not rules.get('require_context', True):
-        return True, 'بدون الزام زمینه'
-    nearest = round(price / grid) * grid
-    round_ok = abs(price - nearest) <= rules['round_level_tolerance_atr_mult'] * atr_i
-    h = now_utc.hour
-    time_ok = any(a <= h < b for a, b in rules['time_windows_utc'])
-    if round_ok and time_ok:
-        return True, 'سطح رند + پنجره‌ی زمانی'
-    if round_ok:
-        return True, 'نزدیک سطح رند قیمتی'
-    if time_ok:
-        return True, 'داخل پنجره‌ی زمانی معتبر'
-    return False, 'بدون زمینه (نه سطح رند، نه پنجره‌ی زمانی)'
-
-
-def decide_symbol(key: str, cfg: dict, sig_df: pd.DataFrame, trade_price: float,
-                  sig_price: float, held_qty: float, state: dict, rules: dict,
-                  now_utc: dt.datetime, code_commit: str, dry_run: bool) -> dict:
-    direction, atr_i = detect_spike(sig_df, rules)
-    legs_taken = int(state.get('legs_taken', 0))
-    exhaustion = int(rules['exhaustion_leg_count'])
-    data_date = str(sig_df.index[-1])
-    base = dict(strategy=f'poursamadi_{key}', rule_version=rules['version'], code_commit=code_commit,
-                data_date=data_date, symbol=cfg['trade_symbol'], dry_run=dry_run,
-                reason=dict(signal_symbol=cfg['signal_symbol'], direction=direction, atr=round(atr_i, 5),
-                           sig_price=round(sig_price, 5), trade_price=round(trade_price, 4),
-                           legs_taken=legs_taken, held_qty=held_qty))
-
-    # ── خروج از موضع باز: چک حد ضرر/هدف محلی ─────────────
-    pos = state.get('position')
-    if pos:
-        exit_reason = None
-        if trade_price <= pos['stop']:
-            exit_reason = f"حد ضرر خورد ({pos['stop']:.4f})"
-        elif trade_price >= pos['target']:
-            exit_reason = f"هدف R{rules['reward_r_multiple']:g} رسید ({pos['target']:.4f})"
-        if exit_reason:
-            base.update(decision_id=f"poursamadi-{key}-exit-{data_date}", signal=0, action='sell',
-                       qty=int(pos['qty']), reason={**base['reason'], 'exit_reason': exit_reason,
-                                                     'entry': pos['entry'], 'stop': pos['stop'], 'target': pos['target']})
-            return base
-        base.update(decision_id=f"poursamadi-{key}-hold-{data_date}", signal=1, action='none', qty=0,
-                   reason={**base['reason'], 'note': 'در موضع — منتظر حد ضرر/هدف', 'entry': pos['entry'],
-                           'stop': pos['stop'], 'target': pos['target']})
-        return base
-
-    # ── فقط جهت صعودی قابل معامله است (حساب بدون مارجین؛ Short پشتیبانی نمی‌شود) ──
-    if direction != 'up' or held_qty > 0 or legs_taken >= exhaustion - 1:
-        note = ('اسپایک نزولی — نیاز به Short دارد، این حساب مارجین ندارد' if direction == 'down' else
-               ('Exhaustion — لگ سوم به بعد، صرف‌نظر' if legs_taken >= exhaustion - 1 else 'اسپایک فعالی نیست'))
-        base.update(decision_id=f"poursamadi-{key}-none-{data_date}", signal=0, action='none', qty=0,
-                   reason={**base['reason'], 'note': note})
-        return base
-
-    if not pullback_trigger(sig_df, 'up', rules):
-        base.update(decision_id=f"poursamadi-{key}-wait-{data_date}", signal=0, action='none', qty=0,
-                   reason={**base['reason'], 'note': 'منتظر پول‌بک و کندل تاییدی (Leg)'})
-        return base
-
-    ok, ctx_why = context_ok(trade_price, now_utc, atr_i, cfg['round_level_grid'], rules)
-    if not ok:
-        base.update(decision_id=f"poursamadi-{key}-noctx-{data_date}", signal=0, action='none', qty=0,
-                   reason={**base['reason'], 'note': ctx_why})
-        return base
-
-    # ── سایز و حد ضرر/هدف ────────────────────────────────
-    trigger_low_sig = float(sig_df.Low.iloc[-2])
-    risk_per_unit_sig = max(float(sig_price) - trigger_low_sig, 1e-9) + rules['stop_buffer_atr_mult'] * atr_i
-    ratio = trade_price / sig_price
-    risk_per_unit_trade = risk_per_unit_sig * ratio
-    stop = round(trade_price - risk_per_unit_trade, 4)
-    target = round(trade_price + rules['reward_r_multiple'] * risk_per_unit_trade, 4)
-    risk_usd = cfg['capital_usd'] * rules['risk_pct_per_trade']
-    qty = max(0, int(risk_usd / max(risk_per_unit_trade, 1e-6)))
-    max_qty_by_capital = int(cfg['capital_usd'] / trade_price)
-    qty = min(qty, max_qty_by_capital)
-
-    if qty <= 0:
-        base.update(decision_id=f"poursamadi-{key}-noqty-{data_date}", signal=0, action='none', qty=0,
-                   reason={**base['reason'], 'note': 'حجم محاسبه‌شده صفر شد'})
-        return base
-
-    base.update(decision_id=f"poursamadi-{key}-buy-{data_date}", signal=1, action='buy', qty=qty,
-               reason={**base['reason'], 'note': f'ورود Leg{legs_taken + 1} | زمینه: {ctx_why}',
-                       'entry': round(trade_price, 4), 'stop': stop, 'target': target,
-                       'risk_usd': round(risk_usd, 2)})
-    return base
-
-
-# ───────────────────── ریسک مستقل از سیگنال ──────────────────
-def risk_checks(rules: dict, d: dict, orders_today: int, already_ordered: bool) -> list:
-    k = rules['risk']
-    if d['action'] == 'none':
-        return []
-    r = d['reason']
-    order_usd = d['qty'] * r.get('trade_price', 0)
-    out = [
-        ('symbol_allowed', d['symbol'] in k['allowed_symbols'], d['symbol']),
-        ('paper_only', 'paper-api' in ENDPOINT, ENDPOINT),
-        ('kill_switch', not (KILL and d['action'] == 'buy'), f'kill={KILL}'),
-        ('max_order_usd', order_usd <= k['max_order_usd'], f'{order_usd:.0f}<={k["max_order_usd"]}'),
-        ('max_orders_per_day', orders_today < k['max_orders_per_day'], f'{orders_today}<{k["max_orders_per_day"]}'),
-        ('not_duplicate', not already_ordered, d['decision_id']),
-    ]
-    return [{'name': n, 'passed': bool(p), 'detail': str(x)} for n, p, x in out]
-
-
-# ───────────────────────── تلگرام ──────────────────────────
-def tg(text: str):
-    tok = os.getenv('TELEGRAM_BOT_TOKEN', '')
-    for c in [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() and c.strip() != 'none']:
-        try:
-            requests.post(f'https://api.telegram.org/bot{tok}/sendMessage',
-                          data={'chat_id': c, 'text': text, 'parse_mode': 'HTML'}, timeout=20)
-        except Exception as e:
-            print('telegram error', e, file=sys.stderr)
-
-
-def load_state() -> dict:
-    if os.path.exists(STATE_PATH):
-        try:
-            return json.load(open(STATE_PATH, encoding='utf-8'))
-        except Exception:
-            pass
-    return {}
-
-
-def save_state(state: dict):
-    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
-    json.dump(state, open(STATE_PATH, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
-
-
-# ───────────────────────── اجرای اصلی ──────────────────────
-def main(conductor=None, notify=True):
-    rules = load_rules()
-    now_utc = dt.datetime.now(dt.timezone.utc)
-    audit = Audit(os.path.join(STORE, 'poursamadi', 'audit.sqlite'))
-    broker = AlpacaPaper(ENDPOINT, os.getenv('ALPACA_KEY', ''), os.getenv('ALPACA_SECRET', ''))
-    all_state = load_state()
-    acct = broker.account()
-
-    lines = ['<b>🎯 پورصمدی — EUR/USD و طلا (حساب آزمایشی)</b>', now_utc.strftime('%Y-%m-%d %H:%M UTC'), '']
-    today_orders = sum(1 for v in all_state.values() if v.get('last_order_date') == now_utc.date().isoformat())
-
-    for key, cfg in rules['symbols'].items():
-        st = all_state.setdefault(key, {})
-        try:
-            sig_raw = flat(yf.download(cfg['signal_symbol'], period='60d', interval='1h',
-                                       progress=False, auto_adjust=True))
-            if len(sig_raw) < rules['trend_lookback'] + 5:
-                lines.append(f"{cfg['trade_symbol']}: داده‌ی ناکافی ({cfg['signal_symbol']})")
-                continue
-            sig_price = float(sig_raw.Close.iloc[-1])
-            trade_raw = flat(yf.download(cfg['trade_symbol'], period='5d', interval='1h',
-                                         progress=False, auto_adjust=True))
-            trade_price = float(trade_raw.Close.iloc[-1])
-        except Exception as e:
-            lines.append(f"{cfg['trade_symbol']}: خطای داده — {e}")
+def to_trades(orders):
+    """سفارش‌های پرشده → معاملات باز و بسته، با سود دلاری و R."""
+    res = []
+    for o in orders:
+        q = float(o.get('filled_qty') or 0)
+        if q <= 0:
             continue
+        entry, legs = float(o['filled_avg_price']), o.get('legs') or []
+        out = [(float(x['filled_qty']), float(x['filled_avg_price']), x['filled_at']) for x in legs if float(x.get('filled_qty') or 0) > 0]
+        stop = next((float(x['stop_price']) for x in legs if x.get('stop_price')), None)
+        done = sum(x[0] for x in out)
+        t = {'coid': o['client_order_id'], 'symbol': o['symbol'], 'qty': q, 'entry': entry, 'stop': stop,
+             'opened': o['filled_at'], 'open_qty': q - done, 'pl': sum(a * (b - entry) for a, b, _ in out),
+             'closed': max(x[2] for x in out) if out and done >= q else None}
+        t['R'] = t['pl'] / (q * (entry - stop)) if t['closed'] and stop and entry > stop else None
+        res.append(t)
+    return sorted(res, key=lambda t: t['opened'] or '')
 
-        pos = broker.position(cfg['trade_symbol'])
-        held = float(pos['qty']) if pos else 0.0
 
-        d = decide_symbol(key, cfg, sig_raw, trade_price, sig_price, held, st, rules, now_utc, COMMIT, DRY)
-        base_id = d['decision_id']
-        d['decision_id'] = audit.unique_id(base_id)
-        risk = risk_checks(rules, d, today_orders, audit.has_order(base_id))
-        failed = [c for c in risk if not c['passed']]
+def tg(text):
+    tok = os.getenv('TELEGRAM_BOT_TOKEN', '')
+    for c in [c.strip() for c in os.getenv('TELEGRAM_CHAT_ID', '').split(',') if c.strip() not in ('', 'none')]:
+        r = requests.post(f'https://api.telegram.org/bot{tok}/sendMessage',
+                          data={'chat_id': c, 'text': text, 'parse_mode': 'HTML'}, timeout=20)
+        if r.status_code != 200:
+            print('telegram error', r.status_code, file=sys.stderr)
 
-        outcome, note = 'no_action', ''
-        if d['action'] == 'none':
-            outcome = 'no_action'
-        elif failed:
-            outcome = 'blocked:' + ','.join(c['name'] for c in failed)
-            note = ' ⛔ ' + '، '.join(c['name'] for c in failed)
-        else:
-            resp, bid = '', None
-            qty = d['qty']
-            if conductor is not None:
-                qty, pc = conductor.approve(SLEEVE, {'symbol': cfg['trade_symbol'], 'side': d['action'],
-                                                      'qty': d['qty'], 'price': trade_price})
-                risk += pc
-            if qty <= 0:
-                outcome = 'blocked:conductor'
-                note = ' ⛔ هماهنگ‌کننده رد کرد'
-            elif DRY:
-                outcome, note = 'dry_run', f' (آزمایشی خشک: {qty} واحد)'
+
+def main():
+    dry = os.getenv('DRY_RUN', 'false').lower() == 'true'
+    kill = os.getenv('KILL_SWITCH', 'false').lower() == 'true'
+    rules, prules = load_rules(), PC.load()
+    broker = AlpacaPaper(os.getenv('ALPACA_ENDPOINT'), os.getenv('ALPACA_KEY', ''), os.getenv('ALPACA_SECRET', ''))
+    audit = Audit(os.path.join(STORE, 'poursamadi', 'audit.sqlite'))
+    pr = broker._req('GET', '/positions')
+    pr.raise_for_status()
+    cond = PC.Conductor(prules, broker.account(), pr.json(), os.path.join(STORE, 'portfolio', 'state.json'), kill_env=kill)
+    orders, events = our_orders(broker, rules['symbols']), []
+
+    # خبر پرشدن/بسته‌شدن‌هایی که قبلاً گفته نشده‌اند
+    for t in to_trades(orders):
+        for tag, on in (('in', True), ('out', bool(t['closed']))):
+            if not on or audit.db.execute('SELECT 1 FROM fill WHERE client_order_id=?', (f"{t['coid']}-{tag}",)).fetchone():
+                continue
+            name = rules['symbols'][t['symbol']]['name']
+            if tag == 'in':
+                events.append(f"🟢 خرید {name}: {t['qty']:g} سهم {t['symbol']} در {t['entry']:.2f} | حد ضرر {t['stop'] or 0:.2f}")
+                audit.record_fill(f"{t['coid']}-in", 'filled', t['qty'], t['entry'], t['opened'])
             else:
-                if qty < d['qty']:
-                    d['qty'] = qty
-                ok, bid, resp = broker.submit(cfg['trade_symbol'], d['action'], d['qty'], base_id)
-                outcome = 'submitted' if ok else 'rejected'
-                note = ' ✅ سفارش ثبت شد' if ok else f' ❌ رد شد: {resp[:100]}'
-                if ok:
-                    today_orders += 1
-                    st['last_order_date'] = now_utc.date().isoformat()
-            audit.record_order(base_id, d['decision_id'], cfg['trade_symbol'], d['action'], d['qty'],
-                               outcome, bid, resp)
-        audit.record_decision(d, risk, outcome)
+                r = f" ({t['R']:+.1f}R)" if t['R'] is not None else ''
+                events.append(f"{'✅' if t['pl'] > 0 else '🔴'} بسته شد {name}: {t['pl']:+.2f}$" + r)
+                audit.record_fill(f"{t['coid']}-out", 'closed', t['qty'], t['entry'] + t['pl'] / t['qty'], t['closed'])
 
-        # ── به‌روزرسانی وضعیت لگ/موضع (فقط وقتی واقعاً ثبت شد یا DRY نبود رد نشد) ──
-        if d['action'] == 'buy' and outcome in ('submitted', 'dry_run'):
-            r = d['reason']
-            st['position'] = {'entry': r['entry'], 'stop': r['stop'], 'target': r['target'], 'qty': d['qty'],
-                              'opened_at': now_utc.isoformat()}
-            st['legs_taken'] = int(st.get('legs_taken', 0)) + 1
-        elif d['action'] == 'sell' and outcome in ('submitted', 'dry_run'):
-            st['position'] = None
-            st['legs_taken'] = 0
-
-        emoji = {'buy': '🟢', 'sell': '🔴', 'none': '⚪'}[d['action']]
-        lines.append(f"{emoji} <b>{cfg['trade_symbol']}</b> ({cfg['signal_symbol']}) — {d['reason'].get('note', '')}{note}")
-        if d['action'] != 'none':
-            lines.append(f"   قیمت: {trade_price:.4f} | تعداد: {d['qty']}")
-
-    all_state_saved = all_state
-    save_state(all_state_saved)
-
-    lines.append('')
-    lines.append(f"حساب: {float(acct.get('equity', 0)):,.0f}$ | قدرت خرید: {float(acct.get('buying_power', 0)):,.0f}$")
-    lines.append('🔧 DRY RUN' if DRY else '✅ معامله‌ی واقعی (آزمایشی)')
-    msg = '\n'.join(lines)
-    print(msg)
-    if notify:
-        tg(msg)
-    return {'sleeve': SLEEVE, 'lines': lines}
+    for sym, cfg in rules['symbols'].items():
+        now = dt.datetime.now(dt.timezone.utc)
+        o, why = None, ''
+        try:
+            raw = K.load_bars(sym, '60d')
+            d = closed_bars(raw, now)
+            o, why = plan(sym, d, rules, now, float(raw.Close.iloc[-1]))
+            stamp = str(d.index[-1])
+        except Exception as e:                                # داده نبود: ورود تازه نه، ولی سفارش قدیمی لغو می‌شود
+            why, stamp = f'خطای داده: {e}', str(now)
+            events.append(f'⚠️ {sym}: {why}')
+        mine = [x for x in orders if x['symbol'] == sym]
+        for x in mine:
+            if x['status'] in WAITING and not (o and x['client_order_id'] == o['coid']) and not dry:
+                broker._req('DELETE', f"/orders/{x['id']}")
+        held = broker.position(sym)
+        if o and any(x['client_order_id'] == o['coid'] for x in mine):
+            o, why = None, 'سفارش همین سیگنال قبلاً ثبت شده'
+        if o and (held or any(x['status'] == 'partially_filled' for x in mine)):
+            o, why = None, 'موضع باز داریم'
+        checks, outcome, resp, bid = [], 'no_action', '', None
+        if o:
+            if rules['risk']['kill_switch']:
+                outcome = 'blocked:kill_switch'
+            else:
+                o['qty'], checks = cond.approve(SLEEVE, {'symbol': sym, 'side': 'buy', 'qty': o['qty'], 'price': o['level']})
+                outcome = 'dry_run' if o['qty'] else 'blocked:conductor'
+                if o['qty'] and not dry:
+                    r = broker._req('POST', '/orders', json=payload(o))
+                    ok, resp = r.status_code in (200, 201), f'{r.status_code} {r.text[:500]}'
+                    bid, outcome = (r.json().get('id') if ok else None), 'submitted' if ok else 'rejected'
+            events.append(f"{'📝' if outcome in ('submitted', 'dry_run') else '⛔'} سفارش خرید {cfg['name']} ({sym}) — {why}\n"
+                          f"ورود {o['level']:.2f} | ضرر {o['stop']:.2f} | سود {o['target']:.2f} | {o['qty']} سهم | {outcome}"
+                          + (f"\n{requests.utils.quote(resp[:150], safe=' :,.{}')}" if outcome == 'rejected' else ''))
+        did = audit.unique_id(f'{PREFIX}{sym}-{stamp}')
+        audit.record_decision({'decision_id': did, 'strategy': SLEEVE, 'rule_version': rules['version'],
+                               'code_commit': (os.getenv('GITHUB_SHA') or 'local')[:7], 'data_date': stamp, 'symbol': sym,
+                               'signal': int(bool(o)), 'action': 'buy' if o else 'none', 'qty': o['qty'] if o else 0,
+                               'dry_run': dry, 'reason': {'note': why, **(o or {})}}, checks, outcome)
+        if o:
+            audit.record_order(o['coid'], did, sym, 'buy', o['qty'], outcome, bid, resp)
+        print(sym, stamp, why, outcome, resp)
+    if events:
+        tg('<b>🎯 پورصمدی</b> (آزمایشی)\n' + '\n'.join(events))
 
 
 if __name__ == '__main__':

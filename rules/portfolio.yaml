@@ -1,6 +1,6 @@
 # قوانین هماهنگ‌کننده‌ی سبد — تقسیم سرمایه، صاحب هر نماد و حدود کل حساب.
 # مثل بقیه‌ی قوانین فقط با Pull Request تغییر می‌کند (version+1).
-version: 12
+version: 14
 approved: '2026-12-24'
 
 sleeves:
@@ -62,10 +62,6 @@ sleeves:
     capital_usd: 3000
     symbols: [BTCUSD, BTC/USD]
     buys_allowed: true
-  poursamadi:           # روش استخراج‌شده از دوره‌ی پورصمدی (SP2L/MicroMap)؛ EUR/USD→FXE و طلا→IAU (rules/poursamadi.yaml)
-    capital_usd: 5000
-    symbols: [FXE, IAU]
-    buys_allowed: true
   decline_short:        # فروش استقراضی (Short) روی سیگنال‌های افت قیمت/سود آمریکا (قواعد در rules/decline_short_bot.yaml)
     capital_usd: 10000
     symbols: []
@@ -74,6 +70,19 @@ sleeves:
     short_allowed: true       # فقط همین sleeve اجازه‌ی شورت دارد؛ حساب کلی no_margin: true می‌ماند
     short_margin_factor: 1.5  # سقف شورت = capital_usd / 1.5 — برآورد محافظه‌کارانه‌ی مارجین رگ‌تی (۱۵۰٪ ارزش پوزیشن)
                                # تا این sleeve هرگز بیش از سرمایه‌ی خودش نیاز به مارجین واقعی نداشته باشد
+  trend_combo:          # ترکیب روند: ۵۰٪ BTC (SMA100 با باند ۲٪) + ۵۰٪ TQQQ (QQQ بالای SMA200)؛ rules/trend_combo.yaml
+    capital_usd: 5000     # بخش بیت‌کوین در datastore/trend_combo/state.json جدا حساب می‌شود
+    symbols: [TQQQ]
+    buys_allowed: true
+  option_spreads:       # ربات آپشن آمریکا: اسپرد ریسک‌محدود، ریسک متوسط (قواعد در rules/option_bot.yaml)
+    capital_usd: 5000   # سقف ضرر همه‌ی موقعیت‌ها جدا در option_bot.yaml (max_total_risk_usd) محدود است
+    symbols: []
+    occ_file: option/owned.json   # پاهای باز اسپردها (پویا، در datastore؛ ربات آپشن می‌نویسد)
+    buys_allowed: false           # سفارش‌ها از مسیر چندپایه‌ی خود ربات می‌روند، نه approve() تک‌پایه
+  poursamadi:           # روش پورصمدی (SP2L / MicroMap): یورو با FXE و طلا با IAU؛ rules/poursamadi.yaml
+    capital_usd: 5000
+    symbols: [FXE, IAU]
+    buys_allowed: true
 
 account:
   no_margin: true            # نقد بعد از خریدها نباید از reserve_cash_usd کمتر شود

@@ -1,0 +1,30 @@
+name: 🧭 Trend Combo weekly report
+
+on:
+  schedule:
+    - cron: '30 17 * * 5'   # جمعه‌ها ۲۱:۰۰ تهران
+  workflow_dispatch:
+
+concurrency:
+  group: portfolio
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q requests pyyaml pandas
+      - run: scripts/datastore.sh pull
+      - name: Weekly report
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: weekly
+        run: |
+          echo "::add-mask::$TELEGRAM_BOT_TOKEN"
+          python3 trend_combo_bot.py

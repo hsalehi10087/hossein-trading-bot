@@ -1,16 +1,19 @@
-name: 🎯 پورصمدی — گزارش هفتگی (جمعه)
+name: 🎯 پورصمدی — گزارش هفتگی
 
 on:
   schedule:
-    # جمعه‌ها ساعت ۱۷:۴۵ UTC (۲۱:۱۵ تهران) — بعد از بسته‌شدن بازار
-    - cron: '45 17 * * 5'
+    - cron: '17 5 * * 6'   # شنبه ۰۸:۴۷ تهران، بعد از پایان هفته‌ی معاملاتی آمریکا
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: poursamadi-weekly
+  cancel-in-progress: false
+
 jobs:
-  weekly:
+  run:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,16 +21,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q yfinance pandas numpy requests pyyaml
+      - run: pip install -q yfinance pandas numpy requests pyyaml pytest
       - run: scripts/datastore.sh pull
-      - name: گزارش هفتگی پورصمدی
+      - name: Weekly report
         env:
-          ALPACA_ENDPOINT: ${{ secrets.ALPACA_ENDPOINT }}
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          ALPACA_ENDPOINT: ${{ secrets.ALPACA_ENDPOINT }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DATASTORE: datastore
-        run: |
-          echo "::add-mask::$TELEGRAM_BOT_TOKEN"
-          python3 poursamadi_weekly_report.py
+        run: python3 poursamadi_weekly_report.py

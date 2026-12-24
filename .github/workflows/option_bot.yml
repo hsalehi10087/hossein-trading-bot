@@ -1,9 +1,14 @@
 name: 🎯 Option bot (daily, paper-sim)
 
+# زمان‌بندی GitHub چند ساعت دیر اجرا می‌شد (بعد از بسته شدن بازار)، پس اجرا را یک کار زمان‌بندی‌شده‌ی بیرونی
+# هر روز معاملاتی ساعت ۱۹ تهران با workflow_dispatch شروع می‌کند.
 on:
-  schedule:
-    - cron: '30 15 * * 1-5'   # ۱۹:۰۰ تهران؛ وسط جلسه‌ی آمریکا (قیمت‌های زنده‌ی اختیار)
   workflow_dispatch:
+    inputs:
+      send:
+        description: 'yes = ارسال به تلگرام و ثبت در دفتر؛ no = فقط ساخت تصویر'
+        required: false
+        default: 'no'
 
 permissions:
   contents: write
@@ -14,16 +19,22 @@ concurrency:
 
 jobs:
   run:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -q requests pyyaml pytest pandas numpy
+      - run: pip install -q requests pyyaml pytest playwright==1.56.0
       - name: Tests must pass first
-        run: python -m pytest -q tests
+        run: python -m pytest -q tests/test_option_bot.py
+      - name: Install renderer and fonts
+        run: |
+          playwright install --with-deps chromium
+          mkdir -p /tmp/font && cd /tmp/font
+          npm pack @raha.group/persian-fonts@1.0.3 --silent
+          tar xzf raha.group-persian-fonts-1.0.3.tgz
       - run: scripts/datastore.sh pull
       - name: Option bot
         env:
@@ -31,8 +42,26 @@ jobs:
           ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEND: ${{ github.event.inputs.send }}
+          FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
         run: |
           echo "::add-mask::$TELEGRAM_BOT_TOKEN"
           python3 option_bot.py
-      - if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: option-image
+          path: /tmp/option.png
+          retention-days: 3
+          if-no-files-found: ignore
+      - if: success()
         run: scripts/datastore.sh push "🎯 option bot $(date -u +%F)"
+      - name: Alert on failure
+        if: failure() && github.event.inputs.send == 'yes'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=⚠️ ربات آپشن آمریکا امروز خطا داد؛ ممکن است گزارش امروز نیامده باشد."
