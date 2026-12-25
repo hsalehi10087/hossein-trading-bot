@@ -1,0 +1,33 @@
+# ایجنت «خاکستر» — قواعد استخراج‌شده از دوره‌ی تریگر پرایس اکشن (تیرکس) سعید خاکستر.
+# فقط با Pull Request تغییر می‌کند (version+1).
+# معامله‌ی مجازی است: هیچ سفارشی به بروکر فرستاده نمی‌شود (Alpaca فارکس ندارد و روش در بک‌تست برتری معنادار نشان نداد).
+version: 1
+approved: null            # با merge شدن PR تأیید می‌شود
+stage: virtual
+live_from: '2026-12-28'   # معامله‌های قبل از این تاریخ شمرده نمی‌شوند
+
+symbols:
+  EURUSD:
+    name: یورو/دلار
+    yahoo: EURUSD=X
+    pip: 0.0001
+    spread_pips: 1.0
+    digits: 5
+
+core:                     # همه‌ی عددها از خود دوره؛ هیچ‌کدام روی نتیجه‌ی بک‌تست تنظیم نشده
+  atr_day: 14
+  atr_hour: 120
+  leg_atr: 2.4            # حرکت قبل از پیوت ≥ ۲٫۴ ATR روزانه
+  look_days: 10
+  cover_days: 3           # پوشش مسترکندل حداکثر تا ۳ کندل بعد
+  break_range_atr: 1.2    # کندل شکست = لانگ‌بار
+  break_body: 0.7         # و پُربدنه
+  stop_atr_hour: 1.25     # حد ضرر = ATR یک‌ساعته + حاشیه
+  tp1_atr_hour: 3         # هدف اول (نصف حجم)؛ هدف دوم = ATR روزانه منهای ATR یک‌ساعته
+  order_valid_days: 10
+  level_valid_days: 250
+  max_hold_days: 28       # روز تقویمی
+
+risk:
+  capital_usd: 5000       # سرمایه‌ی مجازی
+  risk_pct: 0.01
