@@ -1,0 +1,74 @@
+{
+  "NVDA": {
+    "in_position": true,
+    "entry_price": 140.80999755859375,
+    "entry_date": "2026-12-25",
+    "qty": 3
+  },
+  "MU": {
+    "in_position": false
+  },
+  "LRCX": {
+    "in_position": false
+  },
+  "MRVL": {
+    "in_position": true,
+    "entry_price": 164.5800018310547,
+    "entry_date": "2026-12-25",
+    "qty": 3
+  },
+  "INTC": {
+    "in_position": true,
+    "entry_price": 58.0,
+    "entry_date": "2026-12-25",
+    "qty": 8
+  },
+  "GOOGL": {
+    "in_position": true,
+    "entry_price": 289.4200134277344,
+    "entry_date": "2026-12-25",
+    "qty": 1
+  },
+  "AVGO": {
+    "in_position": true,
+    "entry_price": 399.6499938964844,
+    "entry_date": "2026-12-25",
+    "qty": 1
+  },
+  "KLAC": {
+    "in_position": false
+  },
+  "AMAT": {
+    "in_position": false
+  },
+  "ARM": {
+    "in_position": true,
+    "entry_price": 187.60000610351562,
+    "entry_date": "2026-12-25",
+    "qty": 2
+  },
+  "TSM": {
+    "in_position": true,
+    "entry_price": 349.8500061035156,
+    "entry_date": "2026-12-25",
+    "qty": 1
+  },
+  "STX": {
+    "in_position": true,
+    "entry_price": 606.1099853515625,
+    "entry_date": "2026-12-25",
+    "qty": 1
+  },
+  "SMH": {
+    "in_position": true,
+    "entry_price": 451.67999267578125,
+    "entry_date": "2026-12-25",
+    "qty": 1
+  },
+  "SOXX": {
+    "in_position": true,
+    "entry_price": 143.1300048828125,
+    "entry_date": "2026-12-25",
+    "qty": 3
+  }
+}
