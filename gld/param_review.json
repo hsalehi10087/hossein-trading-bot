@@ -1,5 +1,5 @@
 {
- "last_review": "2026-12-05",
+ "last_review": "2026-12-26",
  "status": "keep",
  "current": {
   "key": [
@@ -8,14 +8,14 @@
    0.0
   ],
   "train": {
-   "cagr": 9.79,
-   "sharpe": 1.01,
+   "cagr": 10.72,
+   "sharpe": 1.09,
    "max_dd": -12.52,
    "trades": 11
   },
   "test": {
-   "cagr": -2.07,
-   "sharpe": -0.15,
+   "cagr": -7.86,
+   "sharpe": -0.79,
    "max_dd": -12.79,
    "trades": 2
   }
@@ -51,6 +51,11 @@
   },
   {
    "date": "2026-12-05",
+   "status": "keep",
+   "candidate": null
+  },
+  {
+   "date": "2026-12-26",
    "status": "keep",
    "candidate": null
   }
