@@ -41,7 +41,7 @@
    "name": "Williams-Sonoma, Inc. Common Stock (DE)",
    "qty": 2,
    "entry": 217.17,
-   "trough": 210.69,
+   "trough": 176.94,
    "date": "2026-11-19",
    "signal_date": "2026-11-19",
    "signal_price": 220.66,
@@ -53,7 +53,7 @@
    "name": "Warby Parker Inc. Class A Common Stock",
    "qty": 20,
    "entry": 23.614,
-   "trough": 22.8,
+   "trough": 19.255,
    "date": "2026-11-19",
    "signal_date": "2026-11-19",
    "signal_price": 24.13,
@@ -61,23 +61,11 @@
    "filled": true
   },
   {
-   "ticker": "HY",
-   "name": "Hyster-Yale, Inc. Class A common stock",
-   "qty": 31,
-   "entry": 15.968065,
-   "trough": 15.64,
-   "date": "2026-11-20",
-   "signal_date": "2026-11-18",
-   "signal_price": 15.44,
-   "order_id": "671f07f2-7522-4395-b250-9e20fd63546d",
-   "filled": true
-  },
-  {
    "ticker": "PRE",
    "name": "Prenetics Global Limited - Class A Ordinary Share",
    "qty": 48,
    "entry": 9.89375,
-   "trough": 8.735,
+   "trough": 8.73,
    "date": "2026-11-20",
    "signal_date": "2026-11-18",
    "signal_price": 10.35,
@@ -101,7 +89,7 @@
    "name": "BCB BANCORP INC",
    "qty": 55,
    "entry": 8.9,
-   "trough": 8.9,
+   "trough": 8.26,
    "date": "2026-11-24",
    "signal_date": "2026-11-24",
    "signal_price": 8.9399995803833,
@@ -113,7 +101,7 @@
    "name": "Ambarella, Inc. - Ordinary Shares",
    "qty": 14,
    "entry": 34.912857,
-   "trough": 34.912857,
+   "trough": 33.0,
    "date": "2026-11-27",
    "signal_date": "2026-11-25",
    "signal_price": 35.68,
@@ -124,24 +112,36 @@
    "ticker": "ADIG",
    "name": "ADI GLOBAL DISTRIBUTION INC.",
    "qty": 47,
-   "entry": 10.52,
-   "trough": 10.52,
+   "entry": 10.407234,
+   "trough": 10.407234,
    "date": "2026-11-30",
    "signal_date": "2026-11-30",
    "signal_price": 10.520000457763672,
    "order_id": "a104f26d-d8e5-40dc-9b66-eed786981a8f",
-   "filled": false
+   "filled": true
   },
   {
    "ticker": "LILA",
    "name": "Liberty Latin America Ltd.",
    "qty": 51,
-   "entry": 9.755,
-   "trough": 9.755,
+   "entry": 9.65,
+   "trough": 9.65,
    "date": "2026-11-30",
    "signal_date": "2026-11-30",
    "signal_price": 9.760000228881836,
    "order_id": "41683e66-1940-48c7-9d1b-538552c72b0f",
+   "filled": true
+  },
+  {
+   "ticker": "Z",
+   "name": "ZILLOW GROUP, INC.",
+   "qty": 18,
+   "entry": 27.765,
+   "trough": 27.765,
+   "date": "2026-12-28",
+   "signal_date": "2026-12-28",
+   "signal_price": 27.760000228881836,
+   "order_id": "28ac75a2-dcd6-4600-903c-3d20abf4b46f",
    "filled": false
   }
  ],
@@ -195,6 +195,16 @@
    "date_out": "2026-11-30",
    "reason": "حد ضرر 15٪",
    "qty": 79
+  },
+  {
+   "ticker": "HY",
+   "entry": 15.968065,
+   "exit": 18.76,
+   "ret": -0.1748,
+   "date_in": "2026-11-20",
+   "date_out": "2026-12-28",
+   "reason": "حد ضرر 15٪",
+   "qty": 31
   }
  ],
  "processed": [
@@ -214,6 +224,7 @@
   "fund_decline:2026-11-24:BCBP",
   "losers:2026-11-25:AMBA",
   "fund_decline:2026-11-30:ADIG",
-  "fund_decline:2026-11-30:LILA"
+  "fund_decline:2026-11-30:LILA",
+  "fund_decline:2026-12-28:Z"
  ]
 }
