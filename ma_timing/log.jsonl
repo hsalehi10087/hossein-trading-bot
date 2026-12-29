@@ -59,3 +59,6 @@
 {"sleeve": "dbmf_band", "session": "2026-12-24", "signal_close": 31.9, "sma": 31.18, "gap_pct": 2.31, "inside": true, "held": 158.0, "action": null}
 {"sleeve": "spy_10m", "session": "2026-12-24", "signal_close": 740.23, "sma": 730.04, "gap_pct": 1.4, "inside": true, "held": 0.0, "order": "422 {\"code\":40010001,\"message\":\"client_order_id must be unique\"}", "action": "buy"}
 {"sleeve": "qqq_200", "session": "2026-12-24", "signal_close": 680.84, "sma": 686.63, "gap_pct": -0.84, "inside": false, "held": 0.0, "action": null}
+{"sleeve": "dbmf_band", "session": "2026-12-28", "signal_close": 32.0, "sma": 31.19, "gap_pct": 2.61, "inside": true, "held": 158.0, "action": null}
+{"sleeve": "spy_10m", "session": "2026-12-28", "signal_close": 738.58, "sma": 730.31, "gap_pct": 1.13, "inside": true, "held": 7.0, "action": null}
+{"sleeve": "qqq_200", "session": "2026-12-28", "signal_close": 678.67, "sma": 687.05, "gap_pct": -1.22, "inside": false, "held": 0.0, "action": null}
