@@ -28,7 +28,7 @@
    "strike_b": 14.5,
    "iv_rank": null,
    "fund": null,
-   "last_val": 0.135
+   "last_val": 0.105
   },
   {
    "strategy": "bear_call_credit",
@@ -58,7 +58,7 @@
    "strike_b": 300.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.5
+   "last_val": 1.575
   },
   {
    "strategy": "bear_call_credit",
@@ -88,7 +88,7 @@
    "strike_b": 155.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.245
+   "last_val": 1.36
   },
   {
    "strategy": "bear_put_debit",
@@ -118,7 +118,7 @@
    "strike_b": 92.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 2.36
+   "last_val": 1.875
   },
   {
    "strategy": "bear_put_debit",
@@ -148,7 +148,7 @@
    "strike_b": 78.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.17
+   "last_val": 1.465
   },
   {
    "strategy": "bull_put_credit",
@@ -178,7 +178,7 @@
    "strike_b": 450.0,
    "iv_rank": null,
    "fund": "رشد فروش ۴۲٪ و حاشیه سود ۱۷٪",
-   "last_val": 2.2
+   "last_val": 1.5
   },
   {
    "strategy": "bear_call_credit",
@@ -208,7 +208,7 @@
    "strike_b": 290.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.02
+   "last_val": 1.225
   },
   {
    "strategy": "bear_call_credit",
@@ -238,7 +238,7 @@
    "strike_b": 105.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.89
+   "last_val": 1.8
   },
   {
    "strategy": "bull_call_debit",
@@ -268,7 +268,7 @@
    "strike_b": 131.0,
    "iv_rank": null,
    "fund": "رشد فروش ۱۶٪ و حاشیه سود ۲۲٪",
-   "last_val": 2.575
+   "last_val": 3.0
   },
   {
    "strategy": "bull_call_debit",
@@ -298,7 +298,7 @@
    "strike_b": 240.0,
    "iv_rank": null,
    "fund": "رشد فروش ۶٪ و حاشیه سود ۲۰٪",
-   "last_val": 5.1
+   "last_val": 5.025
   },
   {
    "strategy": "bull_call_debit",
@@ -328,71 +328,71 @@
    "strike_b": 210.0,
    "iv_rank": null,
    "fund": "رشد فروش ۸۷٪ و حاشیه سود ۵۰٪",
-   "last_val": 5.775
+   "last_val": 6.3
   },
   {
    "strategy": "bear_call_credit",
    "expiry": "2027-02-05",
-   "be": 278.33,
+   "be": 31.29,
    "pop": 75,
-   "delta_b": 0.24,
-   "score": 0.112,
-   "iv_atm": 0.1612,
-   "dte": 39,
+   "delta_b": 0.2,
+   "score": 0.05,
+   "iv_atm": 0.5706,
+   "dte": 38,
    "kind": "C",
    "width": 1.0,
-   "leg_a": "IWM270205C00278000",
-   "leg_b": "IWM270205C00279000",
+   "leg_a": "IBIT270205C00031000",
+   "leg_b": "IBIT270205C00032000",
    "sell_a": true,
-   "entry_net": 0.33,
-   "max_loss": 0.67,
-   "max_gain": 0.33,
-   "delta_a": 0.26,
+   "entry_net": 0.29,
+   "max_loss": 0.71,
+   "max_gain": 0.29,
+   "delta_a": 0.28,
    "earn": "none",
-   "underlying": "IWM",
+   "underlying": "IBIT",
    "qty": 1,
-   "date_in": "2026-12-28",
-   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 268.01، میانگین۵۰ 272.21، میانگین۲۰۰ 280.47، RSI 45، ۲۰روزه -2.1٪",
-   "price": 268.015,
-   "strike_a": 278.0,
-   "strike_b": 279.0,
+   "date_in": "2026-12-29",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 27.34، میانگین۵۰ 35.58، میانگین۲۰۰ 39.61، RSI 52، ۲۰روزه -17.0٪",
+   "price": 27.34,
+   "strike_a": 31.0,
+   "strike_b": 32.0,
    "iv_rank": null,
    "fund": null,
    "mode": "alpaca",
    "status": "pending",
-   "order_in": "a7a2ba9b-a7ad-4488-8f39-44b47f89074b"
+   "order_in": "413e31e1-1a10-4b60-a613-a43bc3a6cb2c"
   },
   {
    "strategy": "bear_call_credit",
    "expiry": "2027-02-05",
-   "be": 348.25,
+   "be": 758.33,
    "pop": 73,
    "delta_b": 0.26,
-   "score": -0.024,
-   "iv_atm": 0.2406,
-   "dte": 39,
+   "score": 0.085,
+   "iv_atm": 0.1318,
+   "dte": 38,
    "kind": "C",
    "width": 1.0,
-   "leg_a": "GLD270205C00348000",
-   "leg_b": "GLD270205C00349000",
+   "leg_a": "SPY270205C00758000",
+   "leg_b": "SPY270205C00759000",
    "sell_a": true,
-   "entry_net": 0.25,
-   "max_loss": 0.75,
-   "max_gain": 0.25,
+   "entry_net": 0.325,
+   "max_loss": 0.675,
+   "max_gain": 0.325,
    "delta_a": 0.27,
    "earn": "none",
-   "underlying": "GLD",
+   "underlying": "SPY",
    "qty": 1,
-   "date_in": "2026-12-28",
-   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 329.26، میانگین۵۰ 350.61، میانگین۲۰۰ 389.89، RSI 36، ۲۰روزه -1.5٪",
-   "price": 329.265,
-   "strike_a": 348.0,
-   "strike_b": 349.0,
+   "date_in": "2026-12-29",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 737.38، میانگین۵۰ 737.46، میانگین۲۰۰ 737.76، RSI 56، ۲۰روزه +0.7٪",
+   "price": 737.375,
+   "strike_a": 758.0,
+   "strike_b": 759.0,
    "iv_rank": null,
    "fund": null,
    "mode": "alpaca",
    "status": "pending",
-   "order_in": "21b750be-d2ad-4c1d-b5c8-2e0dc9306575"
+   "order_in": "89c65272-6d9c-4927-82c8-284c6e265e28"
   }
  ],
  "closed": [
@@ -817,10 +817,28 @@
    "legs": "GLD270205C00348000 / GLD270205C00349000",
    "net": 0.25,
    "pop": 73
+  },
+  {
+   "date": "2026-12-29",
+   "underlying": "IBIT",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 27.34، میانگین۵۰ 35.58، میانگین۲۰۰ 39.61، RSI 52، ۲۰روزه -17.0٪",
+   "legs": "IBIT270205C00031000 / IBIT270205C00032000",
+   "net": 0.29,
+   "pop": 75
+  },
+  {
+   "date": "2026-12-29",
+   "underlying": "SPY",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 737.38، میانگین۵۰ 737.46، میانگین۲۰۰ 737.76، RSI 56، ۲۰روزه +0.7٪",
+   "legs": "SPY270205C00758000 / SPY270205C00759000",
+   "net": 0.325,
+   "pop": 73
   }
  ],
  "started": "2026-11-24",
- "last_sent": "2026-12-28",
+ "last_sent": "2026-12-29",
  "iv_hist": {
   "NVDA": [
    [
@@ -1084,6 +1102,10 @@
    [
     "2026-12-24",
     0.5777
+   ],
+   [
+    "2026-12-29",
+    0.5706
    ]
   ],
   "GLD": [
@@ -1100,6 +1122,18 @@
    [
     "2026-12-24",
     0.4038
+   ]
+  ],
+  "SPY": [
+   [
+    "2026-12-29",
+    0.1318
+   ]
+  ],
+  "SQQQ": [
+   [
+    "2026-12-29",
+    0.5664
    ]
   ]
  },
@@ -1126,6 +1160,18 @@
   {
    "date": "2026-12-28",
    "underlying": "GDX",
+   "what": "ورود",
+   "status": "expired"
+  },
+  {
+   "date": "2026-12-29",
+   "underlying": "IWM",
+   "what": "ورود",
+   "status": "expired"
+  },
+  {
+   "date": "2026-12-29",
+   "underlying": "GLD",
    "what": "ورود",
    "status": "expired"
   }
