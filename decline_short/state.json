@@ -41,7 +41,7 @@
    "name": "Williams-Sonoma, Inc. Common Stock (DE)",
    "qty": 2,
    "entry": 217.17,
-   "trough": 176.94,
+   "trough": 175.25,
    "date": "2026-11-19",
    "signal_date": "2026-11-19",
    "signal_price": 220.66,
@@ -53,7 +53,7 @@
    "name": "Warby Parker Inc. Class A Common Stock",
    "qty": 20,
    "entry": 23.614,
-   "trough": 19.255,
+   "trough": 18.325,
    "date": "2026-11-19",
    "signal_date": "2026-11-19",
    "signal_price": 24.13,
@@ -65,7 +65,7 @@
    "name": "Prenetics Global Limited - Class A Ordinary Share",
    "qty": 48,
    "entry": 9.89375,
-   "trough": 8.73,
+   "trough": 8.455,
    "date": "2026-11-20",
    "signal_date": "2026-11-18",
    "signal_price": 10.35,
@@ -101,7 +101,7 @@
    "name": "Ambarella, Inc. - Ordinary Shares",
    "qty": 14,
    "entry": 34.912857,
-   "trough": 33.0,
+   "trough": 32.29,
    "date": "2026-11-27",
    "signal_date": "2026-11-25",
    "signal_price": 35.68,
@@ -136,12 +136,24 @@
    "ticker": "Z",
    "name": "ZILLOW GROUP, INC.",
    "qty": 18,
-   "entry": 27.765,
-   "trough": 27.765,
+   "entry": 27.193333,
+   "trough": 27.193333,
    "date": "2026-12-28",
    "signal_date": "2026-12-28",
    "signal_price": 27.760000228881836,
    "order_id": "28ac75a2-dcd6-4600-903c-3d20abf4b46f",
+   "filled": true
+  },
+  {
+   "ticker": "PDX",
+   "name": "PIMCO Dynamic Income Strategy Fund Common Shares of Beneficial Interest",
+   "qty": 30,
+   "entry": 16.63,
+   "trough": 16.63,
+   "date": "2026-12-29",
+   "signal_date": "2026-12-28",
+   "signal_price": 16.64,
+   "order_id": "b9c486de-f626-492a-8fae-faaa2f44c86a",
    "filled": false
   }
  ],
@@ -225,6 +237,7 @@
   "losers:2026-11-25:AMBA",
   "fund_decline:2026-11-30:ADIG",
   "fund_decline:2026-11-30:LILA",
-  "fund_decline:2026-12-28:Z"
+  "fund_decline:2026-12-28:Z",
+  "losers:2026-12-28:PDX"
  ]
 }
