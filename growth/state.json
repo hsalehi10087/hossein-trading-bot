@@ -168,6 +168,45 @@
    "spy_entry": 727.65,
    "order_id": "60bf8094-27bf-4c04-a9cb-246f3900b48a",
    "filled": true
+  },
+  {
+   "ticker": "USFD",
+   "name": "US Foods",
+   "qty": 4,
+   "entry": 109.83,
+   "peak": 109.83,
+   "date": "2026-12-29",
+   "signal_date": "2026-12-29",
+   "signal_price": 110.46,
+   "spy_entry": 737.49,
+   "order_id": "69d086d1-b2c0-4d79-b7bd-615bc4c78609",
+   "filled": false
+  },
+  {
+   "ticker": "TXN",
+   "name": "Texas Instruments",
+   "qty": 1,
+   "entry": 295.08,
+   "peak": 295.08,
+   "date": "2026-12-29",
+   "signal_date": "2026-12-29",
+   "signal_price": 295.19,
+   "spy_entry": 737.49,
+   "order_id": "c429c768-9132-4950-9a9b-81ab59066740",
+   "filled": false
+  },
+  {
+   "ticker": "SBUX",
+   "name": "Starbucks",
+   "qty": 4,
+   "entry": 107.94,
+   "peak": 107.94,
+   "date": "2026-12-29",
+   "signal_date": "2026-12-29",
+   "signal_price": 107.89,
+   "spy_entry": 737.49,
+   "order_id": "15286fd5-78a6-4f71-9c79-815eacea4fe1",
+   "filled": false
   }
  ],
  "closed": [
@@ -233,6 +272,9 @@
   "2026-11-24:CSX",
   "2026-11-25:KNTK",
   "2026-11-27:BGC",
-  "2026-11-27:RS"
+  "2026-11-27:RS",
+  "2026-12-29:USFD",
+  "2026-12-29:TXN",
+  "2026-12-29:SBUX"
  ]
 }
