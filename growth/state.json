@@ -96,7 +96,7 @@
    "name": "BrightSpring Health Services",
    "qty": 7,
    "entry": 65.06,
-   "peak": 69.25,
+   "peak": 69.29,
    "date": "2026-11-23",
    "signal_date": "2026-11-21",
    "signal_price": 62.84,
@@ -173,39 +173,78 @@
    "ticker": "USFD",
    "name": "US Foods",
    "qty": 4,
-   "entry": 109.83,
-   "peak": 109.83,
+   "entry": 109.51,
+   "peak": 110.76,
    "date": "2026-12-29",
    "signal_date": "2026-12-29",
    "signal_price": 110.46,
    "spy_entry": 737.49,
    "order_id": "69d086d1-b2c0-4d79-b7bd-615bc4c78609",
-   "filled": false
+   "filled": true
   },
   {
    "ticker": "TXN",
    "name": "Texas Instruments",
    "qty": 1,
-   "entry": 295.08,
-   "peak": 295.08,
+   "entry": 295.25,
+   "peak": 295.25,
    "date": "2026-12-29",
    "signal_date": "2026-12-29",
    "signal_price": 295.19,
    "spy_entry": 737.49,
    "order_id": "c429c768-9132-4950-9a9b-81ab59066740",
-   "filled": false
+   "filled": true
   },
   {
    "ticker": "SBUX",
    "name": "Starbucks",
    "qty": 4,
    "entry": 107.94,
-   "peak": 107.94,
+   "peak": 108.05,
    "date": "2026-12-29",
    "signal_date": "2026-12-29",
    "signal_price": 107.89,
    "spy_entry": 737.49,
    "order_id": "15286fd5-78a6-4f71-9c79-815eacea4fe1",
+   "filled": true
+  },
+  {
+   "ticker": "HQY",
+   "name": "HealthEquity",
+   "qty": 4,
+   "entry": 101.3,
+   "peak": 101.3,
+   "date": "2026-12-30",
+   "signal_date": "2026-12-30",
+   "signal_price": 101.32,
+   "spy_entry": 736.01,
+   "order_id": "d1606c46-3bba-43cb-98de-7bb992dc4f53",
+   "filled": false
+  },
+  {
+   "ticker": "CNXN",
+   "name": "PC Connection, Inc.",
+   "qty": 5,
+   "entry": 83.88,
+   "peak": 83.88,
+   "date": "2026-12-30",
+   "signal_date": "2026-12-30",
+   "signal_price": 84.32,
+   "spy_entry": 736.01,
+   "order_id": "3793756d-6e90-42bf-aecb-0b2c5bdc2bc7",
+   "filled": false
+  },
+  {
+   "ticker": "ABBV",
+   "name": "AbbVie",
+   "qty": 1,
+   "entry": 296.05,
+   "peak": 296.05,
+   "date": "2026-12-30",
+   "signal_date": "2026-12-30",
+   "signal_price": 295.04,
+   "spy_entry": 736.01,
+   "order_id": "2fd2ab8c-caf5-435c-a1df-830e4f5174e5",
    "filled": false
   }
  ],
@@ -275,6 +314,9 @@
   "2026-11-27:RS",
   "2026-12-29:USFD",
   "2026-12-29:TXN",
-  "2026-12-29:SBUX"
+  "2026-12-29:SBUX",
+  "2026-12-30:HQY",
+  "2026-12-30:CNXN",
+  "2026-12-30:ABBV"
  ]
 }
