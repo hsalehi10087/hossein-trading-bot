@@ -3,36 +3,6 @@
   {
    "strategy": "bear_call_credit",
    "expiry": "2027-01-22",
-   "be": 14.19,
-   "pop": 76,
-   "delta_b": 0.16,
-   "score": 0.211,
-   "iv_atm": 0.4983,
-   "dte": 36,
-   "kind": "C",
-   "width": 0.5,
-   "leg_a": "SOFI270122C00014000",
-   "leg_b": "SOFI270122C00014500",
-   "sell_a": true,
-   "entry_net": 0.185,
-   "max_loss": 0.315,
-   "max_gain": 0.185,
-   "delta_a": 0.28,
-   "earn": "none",
-   "underlying": "SOFI",
-   "qty": 15,
-   "date_in": "2026-12-17",
-   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 12.48، میانگین۵۰ 14.55، میانگین۲۰۰ 16.56، RSI 39، ۲۰روزه -11.5٪",
-   "price": 12.48,
-   "strike_a": 14.0,
-   "strike_b": 14.5,
-   "iv_rank": null,
-   "fund": null,
-   "last_val": 0.105
-  },
-  {
-   "strategy": "bear_call_credit",
-   "expiry": "2027-01-22",
    "be": 296.15,
    "pop": 75,
    "delta_b": 0.21,
@@ -58,7 +28,7 @@
    "strike_b": 300.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.575
+   "last_val": 0.975
   },
   {
    "strategy": "bear_call_credit",
@@ -88,7 +58,7 @@
    "strike_b": 155.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.36
+   "last_val": 1.02
   },
   {
    "strategy": "bear_put_debit",
@@ -118,7 +88,7 @@
    "strike_b": 92.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.875
+   "last_val": 2.01
   },
   {
    "strategy": "bear_put_debit",
@@ -148,7 +118,7 @@
    "strike_b": 78.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.465
+   "last_val": 1.275
   },
   {
    "strategy": "bull_put_credit",
@@ -178,7 +148,7 @@
    "strike_b": 450.0,
    "iv_rank": null,
    "fund": "رشد فروش ۴۲٪ و حاشیه سود ۱۷٪",
-   "last_val": 1.5
+   "last_val": 1.951
   },
   {
    "strategy": "bear_call_credit",
@@ -208,7 +178,7 @@
    "strike_b": 290.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.225
+   "last_val": 0.745
   },
   {
    "strategy": "bear_call_credit",
@@ -238,7 +208,7 @@
    "strike_b": 105.0,
    "iv_rank": null,
    "fund": null,
-   "last_val": 1.8
+   "last_val": 1.84
   },
   {
    "strategy": "bull_call_debit",
@@ -268,7 +238,7 @@
    "strike_b": 131.0,
    "iv_rank": null,
    "fund": "رشد فروش ۱۶٪ و حاشیه سود ۲۲٪",
-   "last_val": 3.0
+   "last_val": 2.775
   },
   {
    "strategy": "bull_call_debit",
@@ -298,7 +268,7 @@
    "strike_b": 240.0,
    "iv_rank": null,
    "fund": "رشد فروش ۶٪ و حاشیه سود ۲۰٪",
-   "last_val": 5.025
+   "last_val": 4.9
   },
   {
    "strategy": "bull_call_debit",
@@ -328,71 +298,71 @@
    "strike_b": 210.0,
    "iv_rank": null,
    "fund": "رشد فروش ۸۷٪ و حاشیه سود ۵۰٪",
-   "last_val": 6.3
+   "last_val": 6.575
   },
   {
    "strategy": "bear_call_credit",
    "expiry": "2027-02-05",
-   "be": 31.29,
-   "pop": 75,
-   "delta_b": 0.2,
-   "score": 0.05,
-   "iv_atm": 0.5706,
-   "dte": 38,
+   "be": 273.25,
+   "pop": 73,
+   "delta_b": 0.25,
+   "score": -0.031,
+   "iv_atm": 0.1652,
+   "dte": 37,
    "kind": "C",
    "width": 1.0,
-   "leg_a": "IBIT270205C00031000",
-   "leg_b": "IBIT270205C00032000",
+   "leg_a": "IWM270205C00273000",
+   "leg_b": "IWM270205C00274000",
    "sell_a": true,
-   "entry_net": 0.29,
-   "max_loss": 0.71,
-   "max_gain": 0.29,
+   "entry_net": 0.25,
+   "max_loss": 0.75,
+   "max_gain": 0.25,
    "delta_a": 0.28,
    "earn": "none",
-   "underlying": "IBIT",
+   "underlying": "IWM",
    "qty": 1,
-   "date_in": "2026-12-29",
-   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 27.34، میانگین۵۰ 35.58، میانگین۲۰۰ 39.61، RSI 52، ۲۰روزه -17.0٪",
-   "price": 27.34,
-   "strike_a": 31.0,
-   "strike_b": 32.0,
+   "date_in": "2026-12-30",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 264.12، میانگین۵۰ 271.97، میانگین۲۰۰ 280.64، RSI 38، ۲۰روزه -4.1٪",
+   "price": 264.12,
+   "strike_a": 273.0,
+   "strike_b": 274.0,
    "iv_rank": null,
    "fund": null,
    "mode": "alpaca",
    "status": "pending",
-   "order_in": "413e31e1-1a10-4b60-a613-a43bc3a6cb2c"
+   "order_in": "adb5d5e4-73a8-497d-9380-441f071d4b61"
   },
   {
-   "strategy": "bear_call_credit",
+   "strategy": "bear_put_debit",
    "expiry": "2027-02-05",
-   "be": 758.33,
-   "pop": 73,
-   "delta_b": 0.26,
-   "score": 0.085,
-   "iv_atm": 0.1318,
-   "dte": 38,
-   "kind": "C",
+   "be": 37.95,
+   "pop": 54,
+   "delta_b": 0.51,
+   "score": -0.008,
+   "iv_atm": 0.4521,
+   "dte": 37,
+   "kind": "P",
    "width": 1.0,
-   "leg_a": "SPY270205C00758000",
-   "leg_b": "SPY270205C00759000",
-   "sell_a": true,
-   "entry_net": 0.325,
-   "max_loss": 0.675,
-   "max_gain": 0.325,
-   "delta_a": 0.27,
+   "leg_a": "SLV270205P00038500",
+   "leg_b": "SLV270205P00037500",
+   "sell_a": false,
+   "entry_net": 0.545,
+   "max_loss": 0.545,
+   "max_gain": 0.455,
+   "delta_a": 0.58,
    "earn": "none",
-   "underlying": "SPY",
+   "underlying": "SLV",
    "qty": 1,
-   "date_in": "2026-12-29",
-   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 737.38، میانگین۵۰ 737.46، میانگین۲۰۰ 737.76، RSI 56، ۲۰روزه +0.7٪",
-   "price": 737.375,
-   "strike_a": 758.0,
-   "strike_b": 759.0,
+   "date_in": "2026-12-30",
+   "why": "روند نزولی + شکست قیمت نزدیک کف ۲۰روزه — قیمت 36.85، میانگین۵۰ 42.35، میانگین۲۰۰ 56.32، RSI 25، ۲۰روزه -5.5٪",
+   "price": 36.855,
+   "strike_a": 38.5,
+   "strike_b": 37.5,
    "iv_rank": null,
    "fund": null,
    "mode": "alpaca",
    "status": "pending",
-   "order_in": "89c65272-6d9c-4927-82c8-284c6e265e28"
+   "order_in": "faa01f2b-6017-4d0c-9f62-bc60374c0d30"
   }
  ],
  "closed": [
@@ -608,6 +578,42 @@
    "reason": "سود ۵۰٪ حداکثر",
    "pnl_usd": 116.0,
    "risk_usd": 460.0
+  },
+  {
+   "strategy": "bear_call_credit",
+   "expiry": "2027-01-22",
+   "be": 14.19,
+   "pop": 76,
+   "delta_b": 0.16,
+   "score": 0.211,
+   "iv_atm": 0.4983,
+   "dte": 36,
+   "kind": "C",
+   "width": 0.5,
+   "leg_a": "SOFI270122C00014000",
+   "leg_b": "SOFI270122C00014500",
+   "sell_a": true,
+   "entry_net": 0.185,
+   "max_loss": 0.315,
+   "max_gain": 0.185,
+   "delta_a": 0.28,
+   "earn": "none",
+   "underlying": "SOFI",
+   "qty": 15,
+   "date_in": "2026-12-17",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 12.48، میانگین۵۰ 14.55، میانگین۲۰۰ 16.56، RSI 39، ۲۰روزه -11.5٪",
+   "price": 12.48,
+   "strike_a": 14.0,
+   "strike_b": 14.5,
+   "iv_rank": null,
+   "fund": null,
+   "last_val": 0.105,
+   "mode": "sim",
+   "exit": 0.09,
+   "date_out": "2026-12-30",
+   "reason": "سود ۵۰٪ حداکثر",
+   "pnl_usd": 142.5,
+   "risk_usd": 472.5
   }
  ],
  "signals": [
@@ -835,10 +841,28 @@
    "legs": "SPY270205C00758000 / SPY270205C00759000",
    "net": 0.325,
    "pop": 73
+  },
+  {
+   "date": "2026-12-30",
+   "underlying": "IWM",
+   "strategy": "bear_call_credit",
+   "why": "روند نزولی و برگشت کوتاه؛ فروش کال دورتر از قیمت — قیمت 264.12، میانگین۵۰ 271.97، میانگین۲۰۰ 280.64، RSI 38، ۲۰روزه -4.1٪",
+   "legs": "IWM270205C00273000 / IWM270205C00274000",
+   "net": 0.25,
+   "pop": 73
+  },
+  {
+   "date": "2026-12-30",
+   "underlying": "SLV",
+   "strategy": "bear_put_debit",
+   "why": "روند نزولی + شکست قیمت نزدیک کف ۲۰روزه — قیمت 36.85، میانگین۵۰ 42.35، میانگین۲۰۰ 56.32، RSI 25، ۲۰روزه -5.5٪",
+   "legs": "SLV270205P00038500 / SLV270205P00037500",
+   "net": 0.545,
+   "pop": 54
   }
  ],
  "started": "2026-11-24",
- "last_sent": "2026-12-29",
+ "last_sent": "2026-12-30",
  "iv_hist": {
   "NVDA": [
    [
@@ -1012,6 +1036,10 @@
    [
     "2026-12-18",
     0.4667
+   ],
+   [
+    "2026-12-30",
+    0.4521
    ]
   ],
   "QQQM": [
@@ -1092,6 +1120,10 @@
    [
     "2026-12-28",
     0.1612
+   ],
+   [
+    "2026-12-30",
+    0.1652
    ]
   ],
   "IBIT": [
@@ -1135,6 +1167,12 @@
     "2026-12-29",
     0.5664
    ]
+  ],
+  "DG": [
+   [
+    "2026-12-30",
+    0.2927
+   ]
   ]
  },
  "orders_started": "2026-12-23",
@@ -1172,6 +1210,18 @@
   {
    "date": "2026-12-29",
    "underlying": "GLD",
+   "what": "ورود",
+   "status": "expired"
+  },
+  {
+   "date": "2026-12-30",
+   "underlying": "IBIT",
+   "what": "ورود",
+   "status": "expired"
+  },
+  {
+   "date": "2026-12-30",
+   "underlying": "SPY",
    "what": "ورود",
    "status": "expired"
   }
