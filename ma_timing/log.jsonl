@@ -65,3 +65,6 @@
 {"sleeve": "dbmf_band", "session": "2026-12-29", "signal_close": 32.15, "sma": 31.2, "gap_pct": 3.06, "inside": true, "held": 158.0, "action": null}
 {"sleeve": "spy_10m", "session": "2026-12-29", "signal_close": 736.27, "sma": 730.58, "gap_pct": 0.78, "inside": true, "held": 7.0, "action": null}
 {"sleeve": "qqq_200", "session": "2026-12-29", "signal_close": 674.72, "sma": 687.47, "gap_pct": -1.85, "inside": false, "held": 0.0, "action": null}
+{"sleeve": "dbmf_band", "session": "2026-12-30", "signal_close": 30.5, "sma": 30.19, "gap_pct": 1.04, "inside": true, "held": 158.0, "action": null}
+{"sleeve": "spy_10m", "session": "2026-12-30", "signal_close": 729.61, "sma": 730.82, "gap_pct": -0.17, "inside": false, "held": 7.0, "order": "200 {\"id\":\"85fc4a98-50d7-4a68-9219-5f384fdfbd44\",\"client_order_id\":\"mat-spy_10m-2026-12-30-sell\",\"created_at\":\"2026-12-31T02:35:51.540380102Z\",\"updated_at", "action": "sell"}
+{"sleeve": "qqq_200", "session": "2026-12-30", "signal_close": 669.63, "sma": 687.83, "gap_pct": -2.65, "inside": false, "held": 0.0, "action": null}
