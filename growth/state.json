@@ -212,40 +212,40 @@
    "ticker": "HQY",
    "name": "HealthEquity",
    "qty": 4,
-   "entry": 101.3,
-   "peak": 101.3,
+   "entry": 101.75,
+   "peak": 102.3,
    "date": "2026-12-30",
    "signal_date": "2026-12-30",
    "signal_price": 101.32,
    "spy_entry": 736.01,
    "order_id": "d1606c46-3bba-43cb-98de-7bb992dc4f53",
-   "filled": false
+   "filled": true
   },
   {
    "ticker": "CNXN",
    "name": "PC Connection, Inc.",
    "qty": 5,
-   "entry": 83.88,
-   "peak": 83.88,
+   "entry": 84.82,
+   "peak": 84.82,
    "date": "2026-12-30",
    "signal_date": "2026-12-30",
    "signal_price": 84.32,
    "spy_entry": 736.01,
    "order_id": "3793756d-6e90-42bf-aecb-0b2c5bdc2bc7",
-   "filled": false
+   "filled": true
   },
   {
    "ticker": "ABBV",
    "name": "AbbVie",
    "qty": 1,
-   "entry": 296.05,
-   "peak": 296.05,
+   "entry": 296.26,
+   "peak": 296.26,
    "date": "2026-12-30",
    "signal_date": "2026-12-30",
    "signal_price": 295.04,
    "spy_entry": 736.01,
    "order_id": "2fd2ab8c-caf5-435c-a1df-830e4f5174e5",
-   "filled": false
+   "filled": true
   }
  ],
  "closed": [
