@@ -1,0 +1,33 @@
+name: 🎯 پورصمدی — گزارش هفتگی
+
+on:
+  schedule:
+    - cron: '17 5 * * 6'   # شنبه ۰۸:۴۷ تهران، بعد از پایان هفته‌ی معاملاتی آمریکا
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poursamadi-weekly
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q yfinance pandas numpy requests pyyaml pytest
+      - run: scripts/datastore.sh pull
+      - name: Weekly report
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          ALPACA_ENDPOINT: ${{ secrets.ALPACA_ENDPOINT }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 poursamadi_weekly_report.py

@@ -63,7 +63,8 @@ def test_legacy_sleeve_capped_at_5k(tmp_path):
     c = mk(positions=[{'symbol': 'KRMN261120C00035000', 'qty': '8', 'current_price': '590', 'market_value': '4720'}],
            tmp=tmp_path)
     # سقف ۵۰۰۰ + ۱۰٪ = ۵۵۰۰؛ اختیار KRMN با ۴۷۲۰ دلار فقط ۷۸۰ دلار جا می‌گذارد
-    assert c.approve('legacy_1h', {'symbol': 'NVDA', 'side': 'buy', 'qty': 10, 'price': 200})[0] == 3
+    # NVDA از legacy_1h حذف شد (به tech_ema9 منتقل شد)؛ DELL جایگزین تست است
+    assert c.approve('legacy_1h', {'symbol': 'DELL', 'side': 'buy', 'qty': 10, 'price': 78})[0] == 10
     assert c.approve('legacy_1h', {'symbol': 'TSLA', 'side': 'buy', 'qty': 1, 'price': 100})[0] == 0   # صاحب ندارد
     assert c.approve('legacy_1h', {'symbol': 'KRMN261120C00035000', 'side': 'sell', 'qty': 8, 'price': 590})[0] == 8
 

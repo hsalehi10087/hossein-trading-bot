@@ -1,8 +1,9 @@
 name: ₿ BTC 28-day momentum (daily, paper)
 
 on:
-  schedule:
-    - cron: '40 0 * * *'   # بعد از بسته‌شدن کندل روزانه‌ی بیت‌کوین (۰۰:۰۰ UTC)؛ تأخیر چندساعته‌ی GitHub برای این قاعده‌ی روزانه مهم نیست
+  # خاموش از ۲۰۲۶/۱۲/۲۴: btc_prudential تنها صاحب BTC است (rules/portfolio.yaml)
+  # schedule:
+  #   - cron: '40 0 * * *'   # بعد از بسته‌شدن کندل روزانه‌ی بیت‌کوین (۰۰:۰۰ UTC)؛ تأخیر چندساعته‌ی GitHub برای این قاعده‌ی روزانه مهم نیست
   workflow_dispatch:
     inputs:
       dry_run:

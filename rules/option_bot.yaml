@@ -1,15 +1,17 @@
 version: 1
-stage: paper_sim            # دفتر آزمایشی با قیمت واقعی بازار؛ هنوز سفارشی به Alpaca فرستاده نمی‌شود
-capital_usd: 10000
-risk_per_trade_usd: 400     # بیشترین ضرر هر معامله (همه‌ی استراتژی‌ها ریسک‌محدودند)
-max_positions: 6
-max_new_per_day: 3
-universe: [SPY, QQQ, IWM, DIA, XLF, XLE, GLD, TLT, AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, JPM, NFLX, COST]
+stage: paper_orders         # سفارش چندپایه در حساب Paper آلپاکا (پول واقعی نیست)؛ paper_sim = فقط دفتر آزمایشی
+capital_usd: 5000           # سرمایه‌ی تخصیصی (sleeve option_spreads در portfolio.yaml)
+# ریسک متوسط: ۲٪ سرمایه برای هر معامله، حداکثر ۵ موقعیت، سقف مجموع ضرر ۲۰٪ سرمایه. فقط اسپرد ریسک‌محدود (بدون فروش بدون پوشش).
+risk_per_trade_usd: 100     # بیشترین ضرر هر معامله (همه‌ی استراتژی‌ها ریسک‌محدودند)
+max_total_risk_usd: 1000    # مجموع بیشترین ضرر همه‌ی موقعیت‌های باز
+max_positions: 5
+max_new_per_day: 2
+universe: [SPY, QQQ, IWM, DIA, XLF, XLE, XLK, XLV, XLY, XLP, XLI, XLU, XLB, XBI, SMH, GLD, SLV, TLT, HYG, EEM, EFA, AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, JPM, NFLX, COST, BAC, WMT, V, MA, UNH, LLY, XOM, CVX, HD, KO, PEP, DIS, CRM, ORCL, ADBE, INTC, MU, PLTR, COIN]
 min_dte: 28
 max_dte: 45
 exit_dte: 7
 max_rel_spread: 0.15        # اسپرد بید/اسک هر پا نسبت به میانه
-credit_min_frac: 0.30       # اعتبار دریافتی دست‌کم ۳۰٪ عرض اسپرد
+credit_min_frac: 0.22       # اعتبار دریافتی دست‌کم ۲۲٪ عرض اسپرد (قبلاً ۳۰٪ بود و هیچ موقعیتی نمی‌آمد)
 debit_max_frac: 0.55        # هزینه‌ی اسپرد بدهکار حداکثر ۵۵٪ عرض
 short_delta: 0.27           # پای فروخته‌شده‌ی اسپرد اعتباری
 long_delta_debit: 0.60      # پای خریده‌شده‌ی اسپرد بدهکار
@@ -18,3 +20,11 @@ credit_take_profit: 0.50    # بستن با ۵۰٪ حداکثر سود
 credit_stop_mult: 2.0       # بستن اگر هزینه‌ی بستن ۲ برابر اعتبار شد
 debit_take_profit: 0.60
 debit_stop: 0.50
+earnings_filter: true     # اگر گزارش سود شرکت تا سررسید می‌آید، وارد نشو
+fundamental_filter: true   # برای موقعیت‌های صعودی روی سهام: رشد فروش و حاشیه سود باید مثبت باشد
+dynamic_universe: true      # همه‌ی سهام و ETFهای آپشن‌دار آمریکا (فهرست بالا فقط پشتیبان است)
+min_price: 10               # سهم زیر ۱۰ دلار بررسی نشود
+min_iex_dollar_volume: 1500000   # میانگین ۲۰ روزه‌ی ارزش معاملات (فقط بورس IEX، حدود ۲ تا ۳٪ کل) برای نقدشوندگی آپشن
+time_budget_min: 28         # بیشترین زمان بررسی قراردادها؛ بعد از آن بقیه‌ی نمادها بررسی نمی‌شوند
+min_leg_mid: 0.10          # قیمت هر پای قرارداد دست‌کم ۱۰ سنت (قیمت‌های خیلی ریز غیرقابل اتکا هستند)
+max_reward_risk: 6          # سود به ضرر بالاتر از این معمولاً یعنی قیمت اشتباه؛ رد می‌شود
