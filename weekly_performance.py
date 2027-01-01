@@ -364,7 +364,7 @@ def main():
         f'📐 سرمایه‌ی تخصیص‌یافته: {total_allocated:,.0f}$ | ارزش فعلی موقعیت‌ها: {total_cur:,.0f}$',
         f'📈 سود/زیان باز ربات‌ها: <b>{total_upl_bots:+,.0f}$</b>',
         '',
-        '━━━ عملکرد ربات‌ها (بهترین → ضعیف‌ترین) ━━━',
+        '━━━ هر ربات چه کار کرده؟ (از بهترین) ━━━',
     ]
 
     for r in report_rows:
@@ -379,7 +379,7 @@ def main():
             f"   {pos_txt} | سود/زیان: {pct_txt} | سرمایه: {r['capital']:,.0f}$ | {days_txt} فعال{trades_txt}"
         )
 
-    lines += ['', '━━━ توصیه‌ها ━━━']
+    lines += ['', '━━━ حالا چه کار کنیم؟ ━━━']
     continue_list, review_list, remove_list, new_list = [], [], [], []
     for r in report_rows:
         pct = r['upl_pct']
@@ -398,13 +398,13 @@ def main():
             new_list.append(short_name)
 
     if continue_list:
-        lines.append('✅ ادامه: ' + '، '.join(continue_list))
+        lines.append('✅ خوب کار می‌کنند: ' + '، '.join(continue_list))
     if new_list:
-        lines.append('🆕 جدید (منتظر داده): ' + '، '.join(new_list))
+        lines.append('🆕 تازه شروع کرده‌اند: ' + '، '.join(new_list))
     if review_list:
-        lines.append('⚠️ بررسی بیشتر: ' + '، '.join(review_list))
+        lines.append('⚠️ حواست بهشان باشد: ' + '، '.join(review_list))
     if remove_list:
-        lines.append('❌ بررسی جدی (ضرر >5٪): ' + '، '.join(remove_list))
+        lines.append('❌ بیشتر از ۵٪ ضرر کرده‌اند: ' + '، '.join(remove_list))
 
     lines += [
         '',
@@ -450,7 +450,7 @@ def main():
         import weekly_image
         out = os.path.join(os.getenv('RUNNER_TEMP', '/tmp'), 'bots_report.png')
         weekly_image.render(image_report, os.getenv('FONT_DIR', '/tmp/font/package'), out)
-        send_photo(out, f'📊 گزارش ربات‌ها — هفته‌ی {week_num}')
+        send_photo(out, '📊 وضعیت ربات‌های من امروز')
     except Exception as e:
         print('image report failed, sending text:', type(e).__name__, str(e)[:200], file=sys.stderr)
         tg(msg)

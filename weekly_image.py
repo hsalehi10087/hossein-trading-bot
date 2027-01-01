@@ -1,4 +1,4 @@
-"""تصویر «گزارش عملکرد ربات‌ها» با فونت B Titr (تیترها) و B Nazanin (متن).
+"""تصویر «وضعیت ربات‌ها» با فونت B Titr (تیترها) و B Nazanin (متن).
 
 Usage: python weekly_image.py <font_dir> <report.json> <out.png>
 ورودی همان دیکشنری‌ای است که weekly_performance.py می‌سازد.
@@ -10,8 +10,8 @@ import sys
 
 from option_image import FA, jalali
 
-REC = {'ok': ('ادامه', '#5fe09b'), 'new': ('جدید', '#4fd1ff'), 'review': ('بررسی بیشتر', '#ffd166'),
-       'bad': ('بررسی جدی', '#ff6b6b'), 'idle': ('در انتظار سیگنال', '#a9bbd0')}
+REC = {'ok': ('خوب کار می‌کند', '#5fe09b'), 'new': ('تازه شروع کرده', '#4fd1ff'), 'review': ('حواست بهش باشد', '#ffd166'),
+       'bad': ('ضرر زیاد؛ بررسی کن', '#ff6b6b'), 'idle': ('منتظر فرصت است', '#a9bbd0')}
 DOT = {'🟢': '#5fe09b', '🟡': '#ffd166', '🟠': '#ff9f5a', '🔴': '#ff6b6b', '⚪': '#a9bbd0'}
 
 
@@ -30,25 +30,31 @@ def row(b):
     name = html.escape(b['name'].split(' ', 1)[1] if ' ' in b['name'] else b['name'])
     icon = html.escape(b['name'].split(' ', 1)[0]) if ' ' in b['name'] else ''
     pct = pl(b['upl_pct'], 1, pct=True) if b['upl_pct'] is not None else '<span class="mut">—</span>'
-    pos = (f'{num(b["cur_value"], money=True)} در موقعیت' if b['in_position'] else 'خارج از بازار')
-    days = f'{num(b["days_active"])} روز فعال' if b['days_active'] is not None else 'تازه شروع شده'
-    trades = f' · {num(b["trades_7d"])} معامله در هفته' if b['trades_7d'] else ''
+    if b['in_position']:
+        pos = f'الان {num(b["cur_value"], money=True)} در بازار دارد.'
+    else:
+        pos = 'الان از بازار بیرون است و منتظر سیگنال می‌ماند.'
+    days = f'{num(b["days_active"])} روز است که کار می‌کند' if b['days_active'] is not None else 'تازه شروع به کار کرده'
+    trades = f'؛ این هفته {num(b["trades_7d"])} بار خرید یا فروش کرده' if b['trades_7d'] else ''
     return (f'<div class="bot" style="border-right-color:{DOT.get(b["dot"], "#a9bbd0")}">'
             f'<div class="top"><span class="nm">{icon} {name}</span><span class="pct">{pct}</span></div>'
-            f'<div class="meta"><span>{pos} · سرمایه {num(b["capital"], money=True)} · {days}{trades}</span>'
-            f'<span class="rec" style="background:{color}">{label}</span></div></div>')
+            f'<div class="meta"><span>{pos}</span><span class="rec" style="background:{color}">{label}</span></div>'
+            f'<div class="meta2">سرمایه‌ی این ربات {num(b["capital"], money=True)} است، {days}{trades}.</div></div>')
 
 
 def build(r, font_dir):
     font = pathlib.Path(font_dir).resolve().as_uri()
     bots = ''.join(row(b) for b in r['bots'])
-    groups = [('ok', '✅ ادامه', 'c1'), ('review', '⚠️ بررسی بیشتر', 'c2'), ('bad', '❌ بررسی جدی (ضرر بیش از ۵٪)', 'c3'),
-              ('new', '🆕 جدید، منتظر داده', 'c4')]
+    groups = [('ok', '✅ این‌ها خوب کار می‌کنند و همین‌طور ادامه بدهند', 'c1'),
+              ('review', '⚠️ این‌ها کمی ضرر کرده‌اند؛ حواست بهشان باشد', 'c2'),
+              ('bad', '❌ این‌ها بیشتر از ۵٪ ضرر کرده‌اند؛ بهتر است بررسی شوند', 'c3'),
+              ('new', '🆕 این‌ها تازه شروع کرده‌اند؛ هنوز برای قضاوت زود است', 'c4'),
+              ('idle', '⏳ این‌ها الان سیگنالی نداشته‌اند و بیرون از بازارند', 'c5')]
     adv = ''
     for k, title, cls in groups:
         names = [html.escape(b['short']) for b in r['bots'] if b['rec'] == k]
         if names:
-            adv += f'<div class="adv {cls}"><b>{title}:</b> {"، ".join(names)}</div>'
+            adv += f'<div class="adv {cls}"><b>{title}:</b><br>{"، ".join(names)}</div>'
     return f"""<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
 @font-face{{font-family:T;src:url({font}/Titr.bold.ttf)}}
 @font-face{{font-family:N;src:url({font}/Nazanin.regular.ttf)}}
@@ -63,26 +69,26 @@ header{{background:linear-gradient(100deg,#7b2ff7,#f107a3,#ff8a00);border-radius
 .bot{{background:#1e2a4a;border-radius:16px;border-right:8px solid;padding:10px 18px;margin-bottom:12px}}
 .top,.meta{{display:flex;justify-content:space-between;align-items:center;gap:12px}}
 .nm{{font-family:T;font-size:28px;color:#ffd166}} .pct{{font-family:T;font-size:32px}}
-.meta{{font-size:22px;color:#cfdbea;margin-top:2px}} .rec{{color:#10131f;border-radius:10px;padding:0 12px;white-space:nowrap;font-size:21px}}
+.meta{{font-size:23px;color:#cfdbea;margin-top:2px}} .meta2{{font-size:21px;color:#a9bbd0;margin-top:2px}} .rec{{color:#10131f;border-radius:10px;padding:0 12px;white-space:nowrap;font-size:21px}}
 .g{{color:#5fe09b}} .r{{color:#ff8a8a}} .mut{{color:#a9bbd0}}
 .adv{{background:#1e2a4a;border-radius:12px;padding:6px 16px;margin-bottom:8px;font-size:24px}}
-.adv.c1{{border-right:7px solid #5fe09b}} .adv.c2{{border-right:7px solid #ffd166}} .adv.c3{{border-right:7px solid #ff6b6b}} .adv.c4{{border-right:7px solid #4fd1ff}}
+.adv.c1{{border-right:7px solid #5fe09b}} .adv.c2{{border-right:7px solid #ffd166}} .adv.c3{{border-right:7px solid #ff6b6b}} .adv.c4{{border-right:7px solid #4fd1ff}} .adv.c5{{border-right:7px solid #a9bbd0}}
 .c-b{{background:linear-gradient(90deg,#38ef7d,#a8ff78)}} .c-a{{background:linear-gradient(90deg,#b794ff,#e0c3ff)}} .c-g{{background:linear-gradient(90deg,#2ee6d6,#9ff5e4)}}
 .foot{{background:#1e2a4a;border:2px solid #4fd1ff55;border-radius:16px;padding:10px 18px;font-size:22px;color:#dbe6ff}}
 .dot{{display:inline-block;width:16px;height:16px;border-radius:50%;margin-left:6px;vertical-align:middle}}
-</style><body><header><h1>📊 گزارش عملکرد ربات‌ها</h1>
-<div class="sub">{jalali(r['date'])} · هفته‌ی {num(r['week'])} · حساب آزمایشی Alpaca</div></header>
-<div class="sum"><div><small>ارزش حساب</small><b>{num(r['equity'], money=True)}</b></div>
-<div><small>سود/زیان باز ربات‌ها</small><b>{pl(r['total_upl'], money=True)}</b></div>
-<div><small>سرمایه‌ی تخصیص‌یافته</small><b>{num(r['total_allocated'], money=True)}</b></div></div>
-<h2 class="c-b">🏆 ربات‌ها (بهترین ← ضعیف‌ترین)</h2>{bots}
-<h2 class="c-a">🧭 توصیه‌ها</h2>{adv}
-<h2 class="c-g">💡 راهنما</h2><div class="foot">
-<span class="dot" style="background:#5fe09b"></span>بازده ۳٪ یا بیشتر
-<span class="dot" style="background:#ffd166"></span>۰ تا ۳٪
-<span class="dot" style="background:#ff9f5a"></span>ضرر تا ۵٪
-<span class="dot" style="background:#ff6b6b"></span>ضرر بیش از ۵٪<br>
-سود و زیان‌ها هنوز بسته نشده‌اند و آزمایشی هستند؛ توصیه‌ی معامله نیست.</div></body></html>"""
+</style><body><header><h1>📊 وضعیت ربات‌های من امروز</h1>
+<div class="sub">{jalali(r['date'])} · هفته‌ی {num(r['week'])} · حساب آزمایشی، پول واقعی نیست</div></header>
+<div class="sum"><div><small>کل پول حساب</small><b>{num(r['equity'], money=True)}</b></div>
+<div><small>سود یا ضرر فعلی ربات‌ها</small><b>{pl(r['total_upl'], money=True)}</b></div>
+<div><small>پولی که به ربات‌ها داده‌ایم</small><b>{num(r['total_allocated'], money=True)}</b></div></div>
+<h2 class="c-b">🏆 هر ربات چه کار کرده؟ (از بهترین)</h2>{bots}
+<h2 class="c-a">🧭 حالا چه کار کنیم؟</h2>{adv}
+<h2 class="c-g">💡 رنگ کنار هر کارت یعنی چه؟</h2><div class="foot">
+<span class="dot" style="background:#5fe09b"></span>سبز: سود ۳٪ یا بیشتر
+<span class="dot" style="background:#ffd166"></span>زرد: سود کم
+<span class="dot" style="background:#ff9f5a"></span>نارنجی: ضرر کم
+<span class="dot" style="background:#ff6b6b"></span>قرمز: ضرر بیش از ۵٪<br>
+این سود و ضررها هنوز نهایی نیستند، چون ربات‌ها هنوز سهام را نفروخته‌اند. حساب آزمایشی است و این گزارش توصیه‌ی خرید و فروش نیست.</div></body></html>"""
 
 
 def render(r, font_dir, out):
