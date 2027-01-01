@@ -7,10 +7,8 @@
     "in_position": false
   },
   "LRCX": {
-    "in_position": true,
-    "entry_price": 185.92999267578125,
-    "entry_date": "2026-12-29",
-    "qty": 2
+    "in_position": false,
+    "closed": "2027-01-01"
   },
   "MRVL": {
     "in_position": false,
