@@ -71,3 +71,6 @@
 {"sleeve": "dbmf_band", "session": "2026-12-31", "signal_close": 30.73, "sma": 30.19, "gap_pct": 1.78, "inside": true, "held": 158.0, "action": null}
 {"sleeve": "spy_10m", "session": "2026-12-31", "signal_close": 723.41, "sma": 731.06, "gap_pct": -1.05, "inside": false, "held": 0.0, "action": null}
 {"sleeve": "qqq_200", "session": "2026-12-31", "signal_close": 662.52, "sma": 688.14, "gap_pct": -3.72, "inside": false, "held": 0.0, "action": null}
+{"sleeve": "dbmf_band", "session": "2026-12-31", "signal_close": 30.73, "sma": 30.19, "gap_pct": 1.78, "inside": true, "held": 158.0, "action": null}
+{"sleeve": "spy_10m", "session": "2026-12-31", "signal_close": 723.41, "sma": 731.06, "gap_pct": -1.05, "inside": false, "held": 0.0, "action": null}
+{"sleeve": "qqq_200", "session": "2026-12-31", "signal_close": 662.52, "sma": 688.14, "gap_pct": -3.72, "inside": false, "held": 0.0, "action": null}
