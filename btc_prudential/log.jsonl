@@ -6,3 +6,4 @@
 {"date": "2026-12-29", "price": 48029.0, "sma50": 54489.0, "sma200": 68173.0, "rsi": 44.2, "vol_ratio": 1.06, "momentum7d_pct": 0.12, "can_enter": false, "can_exit": true, "action": null, "reason": "", "held": 0.0}
 {"date": "2026-12-30", "price": 49949.0, "sma50": 54014.0, "sma200": 68100.0, "rsi": 50.3, "vol_ratio": 2.0, "momentum7d_pct": 6.26, "can_enter": false, "can_exit": true, "action": null, "reason": "", "held": 0.0}
 {"date": "2026-12-31", "price": 49317.0, "sma50": 53522.0, "sma200": 68018.0, "rsi": 48.4, "vol_ratio": 1.32, "momentum7d_pct": 0.27, "can_enter": false, "can_exit": true, "action": null, "reason": "", "held": 0.0}
+{"date": "2027-01-01", "price": 47316.0, "sma50": 53041.0, "sma200": 67924.0, "rsi": 42.9, "vol_ratio": 0.88, "momentum7d_pct": -5.13, "can_enter": false, "can_exit": true, "action": null, "reason": "", "held": 0.0}
